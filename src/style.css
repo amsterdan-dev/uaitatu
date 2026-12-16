@@ -1,0 +1,509 @@
+@import '@fontsource-variable/instrument-sans';
+
+@layer theme, base, components, utilities;
+/* Keep browser defaults for rendered Markdown and native controls. */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source './routes';
+
+@theme inline {
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-recess: var(--recess);
+  --color-pressed: var(--pressed);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-control: var(--control);
+  --color-focus: var(--focus);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--on-action);
+  --color-drop: var(--drop);
+  --color-shadow: var(--shadow);
+  --color-scrim: var(--scrim);
+  --color-logo-surface: var(--logo-surface);
+  --color-danger: var(--danger);
+  --color-danger-fill: var(--danger-fill);
+  --color-danger-hover: var(--danger-hover);
+  --color-on-danger: var(--on-danger);
+  --color-success: var(--success);
+  --color-violet: var(--violet);
+  --color-blue: var(--blue);
+  --color-green: var(--green);
+  --color-amber: var(--amber);
+  --color-pink: var(--pink);
+  --color-slate: var(--slate);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    @apply font-sans text-ink bg-canvas [font-synthesis:none] antialiased;
+    --canvas: #eeefec;
+    --surface: #f5f5f1;
+    --card: #fafaf7;
+    --recess: #e7e8e4;
+    --pressed: #dfe2df;
+    --ink: #282c30;
+    --muted: #51595e;
+    --rule: #d2d5cf;
+    --control: #b8bfba;
+    --focus: #315b9e;
+    --action: #284d89;
+    --action-hover: #1e3c6f;
+    --on-action: #f7f8fa;
+    --drop: #dfe5ed;
+    --shadow: #242b301a;
+    --scrim: #22262b66;
+    --logo-surface: #eeefec;
+    --danger: #923c42;
+    --danger-fill: #f1e4e2;
+    --danger-hover: #792f35;
+    --on-danger: #faf6f5;
+    --success: #29644d;
+    --violet: #664b84;
+    --blue: #2e5689;
+    --green: #32664f;
+    --amber: #775423;
+    --pink: #86465f;
+    --slate: #55636a;
+    --gutter: clamp(1rem, 3vw, 3rem);
+    --frame: 1760px;
+  }
+
+
+  :root[data-kb-theme='dark'] {
+    color-scheme: dark;
+    --canvas: #232527;
+    --surface: #292b2d;
+    --card: #303234;
+    --recess: #353739;
+    --pressed: #3d4041;
+    --ink: #e0e2de;
+    --muted: #b2b8b7;
+    --rule: #414546;
+    --control: #626768;
+    --focus: #a6bade;
+    --action: #9eb4d4;
+    --action-hover: #b0c2db;
+    --on-action: #19283e;
+    --drop: #343c47;
+    --shadow: #11131555;
+    --scrim: #10121488;
+    --logo-surface: #e3e4e0;
+    --danger: #edaaa9;
+    --danger-fill: #482f33;
+    --danger-hover: #f2b9b7;
+    --on-danger: #3c2124;
+    --success: #a0c5af;
+    --violet: #c4b4d7;
+    --blue: #a0b9df;
+    --green: #9cc5ac;
+    --amber: #d8bb8f;
+    --pink: #d7a9bb;
+    --slate: #b0bec3;
+  }
+
+  * { @apply box-border; }
+  body { @apply m-0 min-w-[320px]; }
+  button, input, select, textarea { @apply [font:inherit]; }
+  button, input, select, textarea, dialog { @apply rounded-none; }
+  button { @apply cursor-pointer; }
+  button:disabled { @apply cursor-default opacity-54; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+    @apply [outline:2px_solid_var(--focus)] outline-offset-[3px];
+  }
+  button, a { @apply [-webkit-tap-highlight-color:transparent]; }
+  input, textarea { @apply caret-focus; }
+  ::selection { @apply bg-drop text-ink; }
+  a { @apply text-inherit; }
+  h1, h2, p { @apply m-0; }
+  svg { @apply flex-none; }
+}
+
+@layer components {
+  .workspace-header, .access-header {
+    @apply min-h-15.5 flex items-center gap-3.5 py-2 px-[var(--gutter)] [border-bottom:1px_solid_var(--rule)] bg-surface;
+  }
+  .brand { @apply inline-flex items-center gap-2.5 flex-none; }
+  .brand > span:first-child { @apply text-ink text-[1.42rem] font-[740] leading-[1] tracking-[-.045em]; }
+  .brand-logo { @apply block py-[5px] px-[7px] bg-logo-surface; }
+  .brand-logo img { @apply block w-[81px] h-auto; }
+  .workspace-actions { @apply ml-auto flex items-center gap-2; }
+  .theme-switch { @apply inline-flex [border:1px_solid_var(--rule)] bg-recess p-0.5 gap-0.5; }
+  .theme-switch .icon-button { @apply w-8 h-8; }
+  .theme-switch [aria-pressed='true'] { @apply text-ink bg-card shadow-[0_1px_2px_var(--shadow)]; }
+  .connection-action span { @apply text-muted; }
+  .access-header { @apply justify-between self-start w-full; }
+
+  .workspace { @apply max-w-[var(--frame)] min-w-0 mx-auto; }
+  .board-top { @apply grid grid-cols-[minmax(0,_1fr)] gap-4.5 px-[var(--gutter)] pt-[29px] pb-0; }
+  .title-row { @apply flex items-center justify-between gap-5; }
+  .board-title { @apply min-w-0; }
+  .board-title h1 { @apply text-[2.125rem] leading-[1.08] font-bold tracking-[-.036em] wrap-anywhere; }
+  .board-title p { @apply text-muted text-[14px] leading-[1.5] max-w-[65ch] mt-[7px]; }
+  .board-toolbar {
+    @apply flex items-center justify-between gap-3 min-h-[53px] py-[7px] [border-block:1px_solid_var(--rule)];
+  }
+  .tabs { @apply inline-flex items-center gap-[3px] p-[3px] bg-recess flex-none; }
+  .tabs button {
+    @apply flex items-center gap-1.5 min-h-8 py-0 px-[9px] [border:1px_solid_transparent] bg-transparent text-muted text-[13px]
+      font-[610];
+  }
+  .tabs button:hover { @apply text-ink bg-pressed; }
+  .tabs button[aria-pressed='true'] { @apply border-rule bg-card text-ink font-[680]; }
+  .toolbar-actions { @apply flex gap-[7px] items-center min-w-0; }
+  .task-total { @apply text-muted text-[12px] whitespace-nowrap tabular-nums mx-[3px]; }
+  .search-box {
+    @apply flex items-center gap-[7px] min-w-[100px] w-[220px] min-h-9 py-0 px-[9px] [border:1px_solid_var(--control)]
+      bg-surface text-muted;
+  }
+  .search-box input { @apply min-w-0 [border:0] [outline:0] w-full bg-transparent text-ink text-[13px]; }
+  .search-box input::placeholder, .dialog input::placeholder, .dialog textarea::placeholder { @apply text-muted; }
+  .search-box:focus-within { @apply [outline:2px_solid_var(--focus)] outline-offset-[1px]; }
+  .search-box kbd { @apply flex-none text-muted [border:1px_solid_var(--rule)] py-[1px] px-1 bg-recess text-[10px]; }
+
+  .button {
+    @apply inline-flex items-center justify-center gap-[7px] min-h-9 [border:1px_solid_var(--control)] bg-surface text-ink py-0
+      px-[11px] font-[650] text-[13px] no-underline whitespace-nowrap;
+  }
+  .button:hover:not(:disabled), .button:active:not(:disabled) { @apply bg-pressed; }
+  .button.primary { @apply min-h-[39px] bg-action border-action text-on-action; }
+  .button.primary:hover:not(:disabled), .button.primary:active:not(:disabled) { @apply bg-action-hover border-action-hover; }
+  .button.small { @apply min-h-9 px-2 text-[12px]; }
+  .button.square { @apply w-[39px] h-[39px] p-0; }
+  .button.board-picker, .button.connection-action { @apply border-rule; }
+  .icon-button { @apply [border:0] bg-transparent text-muted w-9 h-9 flex-none inline-grid place-items-center p-0; }
+  .icon-button:hover:not(:disabled) { @apply bg-pressed text-ink; }
+  .floating-menu, .filter-menu, .select-menu {
+    @apply min-w-[175px] z-30 grid gap-[3px] p-[5px] bg-card [border:1px_solid_var(--control)]
+      shadow-[0_9px_26px_var(--shadow)];
+  }
+  .floating-menu [role=menuitem], .select-option {
+    @apply flex gap-[7px] items-center min-h-[33px] py-[7px] px-[9px] text-ink text-[13px] cursor-pointer;
+  }
+  .floating-menu [data-highlighted], .select-option[data-highlighted] { @apply bg-recess [outline:none]; }
+  .floating-menu [data-disabled] { @apply opacity-54 cursor-default; }
+  .board-menu { @apply max-w-[min(280px,_calc(100vw_-_32px))] min-w-[min(220px,_calc(100vw_-_32px))]; }
+  .board-menu [role=menuitem] { @apply min-h-[37px]; }
+  .board-choice > span:nth-child(2) { @apply wrap-anywhere; }
+  .board-choice svg { @apply ml-auto; }
+  .board-choice[aria-current='page'] { @apply text-ink bg-recess font-[690]; }
+  .board-menu-separator { @apply my-0 mx-1 [border-width:1px_0_0] [border-style:solid] border-rule; }
+  .action-hint {
+    @apply z-35 max-w-[min(240px,_calc(100vw_-_24px))] py-[5px] px-2 [border:1px_solid_var(--control)] bg-card text-ink
+      shadow-[0_3px_10px_var(--shadow)] text-[12px] wrap-anywhere;
+  }
+  .filter-menu { @apply min-w-[204px] p-3 gap-2.5; }
+  .select-menu { @apply min-w-0; }
+  .select-menu ul {
+    @apply list-none m-0 p-0 max-h-[min(240px,_var(--kb-popper-content-available-height,_240px))] overflow-auto;
+  }
+  .select-option { @apply justify-between wrap-anywhere; }
+  .filter-active { @apply bg-pressed border-focus; }
+
+  .kanban {
+    @apply flex items-stretch overflow-x-auto px-[var(--gutter)] pt-3.5 pb-7.5 min-h-[calc(100dvh_-_234px)]
+      [scrollbar-color:var(--control)_transparent] [scroll-padding-inline:var(--gutter)];
+  }
+  .column {
+    @apply flex-[1_0_max(206px,_20%)] max-w-[340px] min-w-0 px-3 pt-0 pb-3.5 [border-inline-end:1px_solid_var(--rule)]
+      [outline:1px_solid_transparent] outline-offset-[-2px];
+  }
+  .column:first-child { @apply ps-0; }
+  .column:last-child { @apply [border-inline-end:0]; }
+  .column.drop-column { @apply bg-drop [outline:2px_dashed_var(--focus)] outline-offset-[-2px]; }
+  .column-head { @apply flex items-center gap-2 min-h-12 mb-2 px-1 pt-0 pb-1.5 [border-bottom:1px_solid_var(--rule)]; }
+  .column-head h2 { @apply min-w-0 text-[14px] leading-[1.2] font-bold wrap-anywhere; }
+  .status-dot { @apply w-2 h-2 flex-none bg-(--tone); }
+  .column-count { @apply text-muted text-[12px] leading-[1] tabular-nums py-0.5 px-1; }
+  .card-slot { @apply relative min-w-0; }
+  .card-slot.drop-before::before {
+    @apply content-[''] absolute pointer-events-none z-1 left-[-3px] right-[-3px] -top-1.5 h-[3px] bg-focus;
+  }
+  .card-slot.dragging { @apply opacity-53; }
+  .task-card {
+    @apply flex flex-col items-start gap-2 py-[11px] px-2.5 min-h-[53px] w-full [border:1px_solid_var(--rule)] bg-card text-ink
+      text-left [transition:border-color_.15s_ease];
+  }
+  .task-card:hover, .task-card:focus-visible { @apply border-control bg-surface; }
+  .task-card[draggable=true] { @apply cursor-grab; }
+  .task-card[draggable=true]:active { @apply cursor-grabbing; }
+  .drag-handle { @apply ml-auto text-muted opacity-65; }
+  .task-card:hover .drag-handle { @apply opacity-100; }
+  .tag {
+    @apply inline-flex items-baseline gap-[5px] max-w-full text-(--tone) text-[11px] font-[620] leading-[1.25] wrap-anywhere;
+  }
+  .task-meta { @apply flex items-center flex-wrap gap-[7px] min-h-[23px] mt-auto w-full text-muted text-[11px]; }
+  .task-meta .avatar { @apply ml-auto; }
+  .avatar {
+    @apply inline-grid flex-none w-6 h-6 place-items-center [border:1px_solid_var(--rule)] bg-recess text-(--tone) font-bold
+      text-[10px];
+  }
+  .due, .priority { @apply inline-flex gap-1 items-center whitespace-nowrap; }
+  .priority-high { @apply text-danger; }
+  .priority-medium { @apply text-amber; }
+  .priority-low { @apply text-green; }
+  .add-card {
+    @apply flex items-center gap-1.5 w-full min-h-[37px] py-1 px-[7px] mt-1 text-muted text-[12px] font-[620] text-left
+      bg-transparent [border:1px_solid_transparent];
+  }
+  .add-card:hover, .add-card:active { @apply bg-recess border-rule text-ink; }
+  .filtered-empty { @apply mx-[var(--gutter)] mt-[15px] mb-0 text-muted text-[13px]; }
+
+  .tone-violet { --tone: var(--violet); }
+  .tone-blue { --tone: var(--blue); }
+  .tone-green { --tone: var(--green); }
+  .tone-amber { --tone: var(--amber); }
+  .tone-pink { --tone: var(--pink); }
+  .tone-slate { --tone: var(--slate); }
+
+  .secondary-view { @apply mx-[var(--gutter)] mt-3.5 mb-6.5 [border-block:1px_solid_var(--rule)] bg-surface overflow-auto; }
+  .task-table { @apply border-collapse w-full min-w-[610px] text-left text-[14px]; }
+  .task-table th, .task-table td { @apply py-3 px-[15px] [border-bottom:1px_solid_var(--rule)]; }
+  .task-table th { @apply text-muted bg-recess text-[12px] font-[690]; }
+  .task-table tr:last-child td { @apply [border-bottom:0]; }
+  .task-table tbody tr:hover { @apply bg-card; }
+  .history-heading { @apply flex gap-2.5 items-center justify-between p-3.5 [border-bottom:1px_solid_var(--rule)] bg-recess; }
+  .history-heading h2 { @apply text-[15px]; }
+  .history-heading span, .commit span { @apply flex items-center gap-[5px] text-[12px] text-muted; }
+  .commit { @apply flex items-center gap-[11px] py-3 px-3.5 text-[14px]; }
+  .commit + .commit { @apply [border-top:1px_solid_var(--rule)]; }
+  .commit > svg { @apply text-muted; }
+  .commit strong { @apply wrap-anywhere; }
+  .commit span { @apply mt-[3px]; }
+  .commit code { @apply ml-auto text-muted bg-recess py-1 px-1.5 whitespace-nowrap; }
+
+  .empty { @apply grid justify-items-center text-center gap-[13px] py-18 px-[25px]; }
+  .empty h1, .access h1 { @apply text-[1.6rem] font-[690] tracking-[-.028em] leading-[1.15] text-balance; }
+  .empty p { @apply text-muted text-[14px]; }
+  .dialog {
+    @apply [border:1px_solid_var(--control)] bg-card p-0 w-[min(504px,_calc(100%_-_24px))] text-ink
+      shadow-[0_12px_55px_var(--shadow)] max-h-[min(90dvh,_780px)] fixed inset-0 m-auto h-fit z-20 overflow-auto;
+  }
+  .dialog-overlay { @apply fixed inset-0 z-19 bg-scrim; }
+  .dialog > section { @apply py-5 px-5.5; }
+  .dialog-header { @apply flex items-center justify-between gap-2.5 mb-[17px]; }
+  .dialog-header h2 { @apply text-[1.32rem] font-[720] tracking-[-.024em]; }
+  .dialog form, .access form { @apply grid gap-[13px]; }
+  .form-field { @apply grid gap-1.5 min-w-0; }
+  .form-field label { @apply font-[650] text-[13px]; }
+  .dialog input:not([type=radio], [type=checkbox]), .dialog textarea, .select-trigger, .access input {
+    @apply [border:1px_solid_var(--control)] bg-surface text-ink py-2 px-[9px] min-w-0 w-full min-h-9.5 text-[14px] font-[490];
+  }
+  .select-trigger { @apply flex justify-between items-center gap-2 text-left wrap-anywhere; }
+  .select-trigger > :last-child { @apply flex-none flex items-center; }
+  .dialog textarea { @apply resize-y min-h-[65px]; }
+  .form-actions { @apply flex justify-end flex-wrap items-center gap-2 mt-1.5; }
+  .form-actions .editor-actions { @apply mr-auto flex gap-[3px]; }
+
+  .dialog.task-editor {
+    @apply w-[min(1200px,_calc(100vw_-_40px))] h-[min(860px,_calc(100dvh_-_40px))] max-h-none overflow-hidden;
+  }
+  .dialog.task-editor > section {
+    @apply h-full grid grid-rows-[auto_minmax(0,_1fr)] p-0;
+  }
+  .task-editor .dialog-header {
+    @apply grid grid-cols-[minmax(0,_1fr)_auto_auto] gap-3 m-0 pt-[13px] pr-5 pb-[13px] pl-6
+      [border-bottom:1px_solid_var(--rule)];
+  }
+  .task-editor .dialog-header :is(h2, .task-editor-title) { @apply [grid-area:1_/_1] min-w-0; }
+  .task-editor .dialog-header :is(h2, .task-editor-title input) {
+    @apply text-ink text-[clamp(1.125rem,_2vw,_1.5rem)] font-[680] leading-[1.2] tracking-[-.024em] min-h-9.5
+      py-[max(4px,_calc((36px_-_1.2em)_/_2))] px-[7px] [border:1px_solid_transparent];
+  }
+  .task-editor .dialog-header h2 {
+    @apply wrap-anywhere;
+  }
+  .task-editor .dialog-header h2[hidden] {
+    @apply block invisible;
+  }
+  .task-editor .task-editor-title input {
+    @apply bg-transparent;
+  }
+  .task-editor .task-editor-title input:is(:hover, :focus) {
+    @apply bg-surface border-control;
+  }
+  .task-editor .task-editor-form {
+    @apply flex flex-col gap-0 min-h-0;
+  }
+  .task-editor .flash-error { @apply my-2.5 mx-[15px] max-h-[25dvh] overflow-auto; }
+  .task-editor-tabs { @apply hidden; }
+  .task-editor-body {
+    @apply grid grid-cols-[minmax(0,_1fr)_minmax(310px,_28%)] grid-rows-[minmax(0,_1fr)_auto] flex-1 min-h-0;
+  }
+  .task-editor-writing {
+    @apply [grid-area:1_/_1_/_3_/_2] grid [grid-template:minmax(0,_1fr)_/_minmax(0,_1fr)] bg-canvas;
+  }
+  .task-editor .task-editor-writing :is(textarea, .markdown-preview) {
+    @apply py-6 px-8 font-sans font-normal text-[.9375rem] leading-[1.65];
+  }
+  .task-editor .markdown-mode {
+    @apply flex gap-0.5 p-0.5 [border:1px_solid_var(--rule)] bg-surface;
+  }
+  .markdown-mode button {
+    @apply min-h-7 py-[3px] px-[9px] [border:1px_solid_transparent] bg-transparent text-muted text-[13px] font-semibold;
+  }
+  .markdown-mode button:hover { @apply text-ink; }
+  .markdown-mode button[aria-pressed=true] { @apply bg-card text-ink border-control; }
+  .task-editor .task-editor-writing textarea {
+    @apply min-h-0 h-full [border:0] bg-transparent resize-none;
+  }
+  .markdown-preview {
+    @apply min-w-0 overflow-auto wrap-anywhere;
+  }
+  .task-editor-writing :is(textarea, .markdown-preview):focus-visible { @apply outline-offset-[-3px]; }
+  .markdown-preview :is(p, ul, ol, blockquote, pre, table, hr) { @apply mx-0 mt-0 mb-[1em]; }
+  .markdown-preview :is(h1, h2, h3, h4, h5, h6) { @apply mx-0 mt-[1em] mb-[.4em] leading-[1.25]; }
+  .markdown-preview :is(h1, h2, h3, h4, h5, h6):first-child { @apply mt-0; }
+  .markdown-preview h1 { @apply text-[1.6em]; }
+  .markdown-preview h2 { @apply text-[1.35em]; }
+  .markdown-preview h3 { @apply text-[1.125em]; }
+  .markdown-preview :is(ul, ol) { @apply ps-[1.65em]; }
+  .markdown-preview li > :is(ul, ol) { @apply mb-0; }
+  .markdown-preview li:has(> input[type=checkbox]) { @apply list-none; }
+  .markdown-preview input[type=checkbox] {
+    @apply appearance-none inline-grid place-items-center w-[13px] h-[13px] ms-[-1.35em] me-[.4em]
+      [border:1px_solid_var(--control)] align-[-.08em];
+  }
+  .markdown-preview input[type=checkbox]:checked::before {
+    @apply content-[''] w-[7px] h-1 border-solid border-ink [border-width:0_0_2px_2px]
+      [transform:translateY(-1px)_rotate(-45deg)];
+  }
+  .markdown-preview a { @apply text-focus underline-offset-[3px]; }
+  .markdown-preview img { @apply max-w-full h-auto; }
+  .markdown-preview blockquote { @apply mx-0 px-3 [border-left:2px_solid_var(--control)] text-muted; }
+  .markdown-preview hr { @apply [border-width:1px_0_0] [border-style:solid] border-rule; }
+  .markdown-preview :is(pre, code) { @apply bg-recess; }
+  .markdown-preview code { @apply py-[.12em] px-[.28em] [font:.92em_ui-monospace,_Consolas,_monospace]; }
+  .markdown-preview pre { @apply overflow-auto py-[11px] px-[13px]; }
+  .markdown-preview pre code { @apply p-0; }
+  .markdown-preview table { @apply block max-w-full overflow-auto border-collapse; }
+  .markdown-preview :is(th, td) { @apply [border:1px_solid_var(--control)] py-[5px] px-[9px]; }
+  .markdown-preview th { @apply bg-recess; }
+  .task-editor-details, .task-editor-footer {
+    @apply [grid-column:2] bg-surface [border-left:1px_solid_var(--rule)];
+  }
+  .task-editor-details {
+    @apply [grid-area:1_/_2] grid content-start gap-2.5 overflow-auto py-[23px] px-5;
+  }
+  .task-editor-details h3 { @apply mx-0 mt-0 mb-[1px] text-[1rem] font-[680]; }
+  .task-editor-metadata { @apply m-0; }
+  .task-editor-metadata > div {
+    @apply grid grid-cols-[minmax(0,_.8fr)_minmax(0,_1.2fr)] items-center gap-3 min-h-12 py-[5px]
+      [border-top:1px_solid_var(--rule)] text-[14px] leading-[1.45];
+  }
+  .task-editor-metadata dt { @apply flex items-center gap-2 text-muted text-[13px] font-semibold; }
+  .task-editor-metadata dd { @apply min-w-0 m-0 font-[630] wrap-anywhere; }
+  .task-editor-metadata dd[data-empty=true] { @apply text-muted font-[450]; }
+  .task-detail-value { @apply flex items-baseline gap-[7px] py-[5px] px-[9px]; }
+  .task-editor-metadata .form-field :is(input, .select-trigger) {
+    @apply min-h-9 py-[5px] px-2 bg-card;
+  }
+  .task-editor-metadata .select-trigger > :first-child { @apply inline-flex items-baseline gap-[7px] min-w-0; }
+  .task-editor-metadata .status-dot { @apply self-center; }
+  .task-editor-footer { @apply [grid-area:2_/_2] py-[11px] px-3.5 [border-top:1px_solid_var(--rule)]; }
+  .task-editor-footer .form-actions { @apply gap-1.5 m-0; }
+  .task-editor-footer .editor-actions { @apply gap-0.5; }
+  .task-editor-footer .icon-button { @apply w-7.5; }
+  .task-editor-footer .button { @apply px-[9px]; }
+
+  .color-field > label { @apply block text-[13px] font-[660] pb-2; }
+  .color-options { @apply flex gap-2; }
+  .color-choice .color-control {
+    @apply w-[29px] h-[29px] bg-recess [border:1px_solid_var(--tone)] text-(--tone) grid place-items-center cursor-pointer;
+  }
+  .color-choice .color-control:not([data-checked])::before { @apply content-[''] w-2 h-2 bg-(--tone); }
+  .color-control > span { @apply grid place-items-center; }
+  .color-choice:has(input:focus-visible) .color-control { @apply [outline:2px_solid_var(--tone)] outline-offset-[2px]; }
+  .danger-text, .floating-menu .danger-text { @apply text-danger; }
+  .button.destructive { @apply bg-danger border-danger text-on-danger; }
+  .button.destructive:hover:not(:disabled) { @apply bg-danger-hover border-danger-hover; }
+  .dialog-description, .settings-body p { @apply text-muted text-[14px] leading-[1.5] mx-0 mt-0 mb-[15px]; }
+  .settings-note, .connection {
+    @apply flex items-center gap-2.5 [border:1px_solid_var(--rule)] bg-surface p-2.5 text-[13px] text-muted mb-3.5;
+  }
+  .connection strong { @apply text-ink block wrap-anywhere; }
+  .connection div span { @apply flex items-center gap-[5px] mt-1; }
+  .flash-error {
+    @apply py-[9px] px-3 bg-danger-fill text-danger [border:1px_solid_var(--rule)] mb-3 text-[13px] leading-[1.45];
+  }
+  .toast-list { @apply fixed right-4 bottom-4 z-40 m-0 p-0 list-none max-w-[calc(100vw_-_32px)]; }
+  .toast {
+    @apply flex items-center gap-2 py-[11px] px-[13px] bg-card text-ink [border:1px_solid_var(--control)]
+      shadow-[0_6px_23px_var(--shadow)] text-[13px];
+  }
+  .toast [role=status] { @apply contents; }
+  .toast svg { @apply text-success; }
+  .text-button {
+    @apply py-[1px] px-0 [border:0] bg-transparent text-focus font-[660] text-[13px] underline-offset-[3px];
+  }
+  .text-button:hover { @apply underline; }
+
+  .access { @apply grid min-h-dvh grid-rows-[auto_1fr] justify-items-center items-center; }
+  .access-card {
+    @apply w-[min(calc(100%_-_32px),_400px)] grid gap-4.5 bg-card [border:1px_solid_var(--rule)] p-[23px] my-6;
+  }
+  .access .button { @apply justify-center mt-1; }
+  .access .flash-error { @apply m-0; }
+  .spinning { @apply [animation:spin_1.1s_linear_infinite]; }
+  @keyframes spin { to { transform: rotate(1turn); } }
+
+  @media (max-width: 960px) {
+    .task-total, .search-box kbd { @apply hidden; }
+    .column { @apply basis-[max(205px,_25%)]; }
+  }
+
+  @media (max-width: 680px) {
+    .workspace-header { @apply grid grid-cols-[auto_1fr] gap-2; }
+    .workspace-header .brand { @apply [grid-column:1_/_-1]; }
+    .workspace-actions { @apply justify-self-end; }
+    .connection-action span { @apply hidden; }
+    .connection-action { @apply w-9 p-0; }
+    .board-top { @apply pt-[21px] gap-3; }
+    .title-row { @apply flex-wrap gap-[9px]; }
+    .board-title { @apply w-full; }
+    .board-title h1 { @apply text-[1.63rem]; }
+    .board-title p { @apply text-[13px]; }
+    .board-toolbar { @apply flex-wrap gap-[7px] py-1.5; }
+    .toolbar-actions { @apply flex-[1_1_100%]; }
+    .toolbar-actions .search-box { @apply flex-auto; }
+    .toolbar-column span { @apply hidden; }
+    .tabs button { @apply min-h-[35px]; }
+    .kanban { @apply pt-[9px] pb-7.5 snap-x snap-proximity min-h-[calc(100dvh_-_277px)]; }
+    .column { @apply basis-[min(272px,_78vw)] snap-start; }
+    .dialog > section, .access-card { @apply p-[17px]; }
+    .dialog input:not([type=radio], [type=checkbox]), .dialog select, .dialog textarea, .filter-menu select, .access input, .search-box input { @apply text-[16px]; }
+    .dialog.task-editor { @apply inset-0 m-0 w-full h-dvh max-w-none [border:0]; }
+    .task-editor .dialog-header { @apply py-2 px-3 gap-2; }
+    .task-editor-tabs { @apply flex gap-1 py-0 px-3 [border-bottom:1px_solid_var(--rule)]; }
+    .task-editor-tabs button {
+      @apply py-2 px-[11px] min-h-10 [border-width:0_0_2px] [border-style:solid] border-transparent bg-transparent text-muted text-[13px];
+    }
+    .task-editor-tabs button[aria-pressed=true] { @apply border-b-focus text-ink font-[680]; }
+    .task-editor-body { @apply grid-cols-[minmax(0,_1fr)]; }
+    .task-editor-writing, .task-editor-details { @apply [grid-area:1_/_1]; }
+    .task-editor .task-editor-writing :is(textarea, .markdown-preview) { @apply py-4 px-5 text-[1rem]; }
+    .task-editor-details, .task-editor-footer { @apply [border-left:0]; }
+    .task-editor-details h3 { @apply hidden; }
+    .task-editor-details { @apply pt-[5px]; }
+    .task-editor-metadata > div:first-child { @apply [border-top:0]; }
+    .task-editor-body[data-panel=description] .task-editor-details,
+    .task-editor-body[data-panel=details] .task-editor-writing { @apply hidden; }
+    .task-editor-footer { @apply [grid-area:2_/_1] px-3 pt-2 pb-[max(8px,_env(safe-area-inset-bottom))]; }
+  }
+
+  @media (max-width: 480px) {
+    .task-editor .dialog-header { @apply gap-y-1; }
+    .task-editor .dialog-header :is(h2, .task-editor-title) { @apply [grid-area:2_/_1_/_3_/_-1]; }
+    .task-editor .markdown-mode { @apply [grid-area:1_/_2]; }
+    .task-editor .dialog-header .icon-button { @apply [grid-area:1_/_3]; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { @apply [animation-duration:.01ms] [transition-duration:.01ms]; }
+  }
+}
