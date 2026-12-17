@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
-import { boardFile, id, taskFile, type Board, type Card, type Column, type Command, type Snapshot } from '../model'
+import { boardFile, id, reorderColumns, taskFile, type Board, type Card, type Column, type Command, type Snapshot } from '../model'
 import { defaultColumns, demoBoards } from './demo'
 import { getGithubRepository, isWorkspaceFile, type GithubRepository, type RemoteFileChanges } from './github'
 import { readMarkdown, writeMarkdown } from './markdown'
@@ -301,6 +301,10 @@ async function applyCommand(dir: string, boards: Board[], command: Command) {
         title = `Reordenar coluna: ${column.name}`
         break
       }
+      case 'column.move':
+        board.columns = required(reorderColumns(board.columns, column.id, command.before), 'A posição da coluna mudou. Atualize o quadro.')
+        title = `Reordenar coluna: ${column.name}`
+        break
       case 'column.delete':
         if (column.cards.length) throw new WorkspaceError('Mova as tarefas antes de excluir a coluna.')
         if (board.columns.length === 1) throw new WorkspaceError('O quadro precisa de pelo menos uma coluna.')

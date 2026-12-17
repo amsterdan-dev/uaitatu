@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" fill="none">
+  <defs>
+    <linearGradient id="sky" x2="1" y2="0">
+      <stop stop-color="#8be4ff" stop-opacity=".12"/>
+      <stop offset=".38" stop-color="#8be4ff" stop-opacity=".6"/>
+      <stop offset=".88" stop-color="#8be4ff" stop-opacity="0"/>
+    </linearGradient>
+    <path id="curve" d="M-50 95C200 92 350 390 615 120S980 120 1040 80"/>
+  </defs>
+  <g stroke="url(#sky)" stroke-width="1.25">
+    <use href="#curve" transform="translate(0 0)"/>
+    <use href="#curve" transform="translate(-5 11)"/>
+    <use href="#curve" transform="translate(-10 22)"/>
+    <use href="#curve" transform="translate(-15 33)"/>
+    <use href="#curve" transform="translate(-20 44)"/>
+    <use href="#curve" transform="translate(-25 55)"/>
+    <use href="#curve" transform="translate(-30 66)"/>
+    <use href="#curve" transform="translate(-35 77)"/>
+    <use href="#curve" transform="translate(-40 88)"/>
+    <use href="#curve" transform="translate(-45 99)"/>
+    <use href="#curve" transform="translate(-50 110)"/>
+    <use href="#curve" transform="translate(-55 121)"/>
+    <use href="#curve" transform="translate(-60 132)"/>
+    <use href="#curve" transform="translate(-65 143)"/>
+    <use href="#curve" transform="translate(-70 154)"/>
+  </g>
+</svg>

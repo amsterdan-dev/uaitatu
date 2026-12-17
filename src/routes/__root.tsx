@@ -10,8 +10,8 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'notegit · Quadros de trabalho' },
-      { name: 'description', content: 'Quadros de trabalho versionados em Git.' },
+      { title: 'Notegit · CloudCo' },
+      { name: 'description', content: 'Gestão de tarefas e quadros Kanban da equipe CloudCo.' },
     ],
     links: [{ rel: 'stylesheet', href: stylesheet }, { rel: 'icon', href: '/favicon.png', type: 'image/png' }],
   }),

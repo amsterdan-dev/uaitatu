@@ -35,6 +35,7 @@ export const command = z.discriminatedUnion('type', [
   columnFile.omit({ id: true }).extend({ type: z.literal('column.create'), board: id }),
   columnFile.omit({ id: true }).extend({ type: z.literal('column.edit'), board: id, column: id }),
   z.object({ type: z.literal('column.shift'), board: id, column: id, delta: z.union([z.literal(-1), z.literal(1)]) }),
+  z.object({ type: z.literal('column.move'), board: id, column: id, before: id.optional() }),
   z.object({ type: z.literal('column.delete'), board: id, column: id }),
   cardFields.extend({ type: z.literal('card.create'), board: id, column: id }),
   cardFields.extend({ type: z.literal('card.edit'), board: id, column: id, card: id, destination: id }),
@@ -47,6 +48,21 @@ export type Color = typeof colors[number]
 export type Draft = z.infer<typeof cardFields>
 export type Card = z.infer<typeof taskFile> & { description: string }
 export type Column = z.infer<typeof columnFile> & { cards: Card[] }
+
+export function reorderColumns(columns: Column[], column: string, before?: string) {
+  const source = columns.findIndex(({ id }) => id === column)
+  const target = before ? columns.findIndex(({ id }) => id === before) : columns.length
+  if (source < 0 || target < 0) return undefined
+
+  const destination = target > source ? target - 1 : target
+  if (destination === source) return columns
+
+  const reordered = [...columns]
+  const [moved] = reordered.splice(source, 1)
+  reordered.splice(destination, 0, moved)
+  return reordered
+}
+
 export type Board = Omit<z.infer<typeof boardFile>, 'columns'> & { description: string; columns: Column[] }
 export type Commit = { hash: string; subject: string; date: string }
 export type Snapshot = {
