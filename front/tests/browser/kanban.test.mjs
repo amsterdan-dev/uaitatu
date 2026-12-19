@@ -991,7 +991,7 @@ for (const [theme, width] of [['light', 1360], ['dark', 390]]) {
     await button('Abrir Kanban').waitFor()
     await audit('conta')
     await button('Abrir Kanban').click()
-    await button('Nova tarefa').click()
+    await button('Adicionar tarefa em A fazer').click()
     await page.getByRole('textbox', { name: 'Título' }).fill(title)
     await audit('criação')
     await button('Criar tarefa').click()
@@ -1028,7 +1028,7 @@ test('o tatu atravessa a borda de duas tarefas sem escrever ou roubar o foco', a
   await create()
   await move()
   await column('Concluído').getByText(title).waitFor()
-  await button('Nova tarefa').click()
+  await button('Adicionar tarefa em A fazer').click()
   await page.getByRole('textbox', { name: 'Título' }).fill('Segunda tarefa')
   await button('Criar tarefa').click()
   const first = column('A fazer').locator('.task-card')
@@ -1417,5 +1417,91 @@ test('link do PR abre pela referência somente após validar a conta e o acesso'
   await page.goto(link)
   await page.getByText(/Acesso não confirmado/).waitFor()
   assert.equal(await page.getByText(title).count(), 0)
+  assert.equal(api.requests.length, 1)
+})
+
+test('Nova coluna no cabeçalho abre pelo teclado e leva o foco à coluna criada', async () => {
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await open()
+  const primary = button('Nova coluna')
+  assert.equal(await primary.count(), 1)
+  assert.ok(await primary.evaluate(el => el.matches('.board-top .board-actions .primary')))
+  assert.equal(await page.locator('.board-end').count(), 0)
+  assert.equal(await button('Nova tarefa').count(), 0)
+  await primary.press('Enter')
+  const name = page.getByRole('textbox', { name: 'Nome', exact: true })
+  await name.waitFor()
+  assert.ok(await name.evaluate(el => el === document.activeElement))
+  await audit('nova coluna')
+  await page.keyboard.press('Escape')
+  await page.locator('.new-column:focus').waitFor()
+  assert.equal(api.requests.length, 0)
+
+  await page.setViewportSize({ width: 320, height: 600 })
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await primary.click()
+  await name.fill('Validação')
+  await audit('nova coluna estreita')
+  await button('Criar coluna').click()
+  const added = column('Validação')
+  const heading = added.locator('[data-column-header]:focus')
+  await heading.waitFor()
+  assert.deepEqual(api.requests, [{ type: 'column.create', board: 'tarefas', name: 'Validação', color: 'blue' }])
+  const box = await heading.boundingBox()
+  assert.ok(box.x >= 0 && box.x + box.width <= 320)
+  await button('Adicionar tarefa em Validação').click()
+  await page.getByRole('textbox', { name: 'Título' }).fill(title)
+  await button('Criar tarefa').click()
+  await added.getByText(title).waitFor()
+  assert.equal(api.requests[1].column, 'etapa-3')
+  assert.equal(api.requests.length, 2)
+  await button('Colunas · Ir para coluna').click()
+  await page.getByRole('menuitem', { name: 'A fazer', exact: true }).click()
+  await column('A fazer').locator('[data-column-header]:focus').waitFor()
+  await button('Lista').click()
+  await page.getByRole('table').waitFor()
+  assert.equal(await primary.count(), 0)
+  await button('Ações do quadro').click()
+  await page.getByRole('menuitem', { name: 'Nova coluna' }).click()
+  await name.waitFor()
+  await button('Cancelar').click()
+  assert.equal(api.requests.length, 2)
+})
+
+test('ações de coluna com tarefas encerradas cabem no celular e respeitam o limite', async () => {
+  const repo = api.recovery = { status: 'active', actions: [] }
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await open('recuperado')
+  await create()
+  const board = repo.state.boards[0]
+  const card = board.columns[0].cards.pop()
+  board.flow = { rules: {}, collaborators: {}, dependencies: {}, notices: {},
+    closed: [{ ...card, column: 'a-fazer', reason: 'completed', reference: 'FIN-1',
+      at: '2026-12-19', revision: repo.state.commits[0].hash }] }
+  await button('Atualizar do Git').click()
+  await button('Encerradas (1)').waitFor()
+
+  for (const width of [320, 360, 390, 391, 414, 415, 460, 461, 680, 681, 820, 821, 1000, 1001, 1220, 1221, 1366]) {
+    await page.setViewportSize({ width, height: 600 })
+    const fits = await page.locator('.board-actions').evaluate(row =>
+      document.documentElement.scrollWidth <= innerWidth &&
+      row.scrollWidth <= row.clientWidth &&
+      [...row.querySelectorAll('button')].every(button => {
+        const rect = button.getBoundingClientRect()
+        return rect.left >= 0 && rect.right <= innerWidth && button.scrollWidth <= button.clientWidth + 1
+      }))
+    assert.ok(fits, 'Ações cortadas em ' + width + 'px')
+  }
+  board.columns.push(...Array.from({ length: 28 }, (_, i) => ({
+    id: 'teste-' + i, name: 'Teste ' + i, color: 'green', cards: [],
+  })))
+  await page.setViewportSize({ width: 320, height: 568 })
+  await button('Atualizar do Git').click()
+  const limit = 'Limite de 30 colunas'
+  await button(limit).waitFor()
+  assert.ok(await button(limit).isDisabled())
+  await audit('limite com encerradas')
+  await button('Ações do quadro').click()
+  assert.ok(await page.getByRole('menuitem', { name: limit }).isDisabled())
   assert.equal(api.requests.length, 1)
 })

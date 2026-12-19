@@ -49,7 +49,7 @@ O [Compose padrão](compose.yaml) usa um volume próprio em `/data/repo.git`. El
 
 ### Usar a interface
 
-No Kanban, **Nova tarefa** parte da primeira coluna. Para criar diretamente em outra etapa, use **Adicionar tarefa** na coluna desejada. Para criar uma coluna, use o menu de ações do quadro ou **Nova coluna** no final. A busca, os filtros e as visualizações ajudam a localizar o mesmo cartão. É possível mover uma tarefa em **Detalhes**, sem arrastar.
+No Kanban, use **Nova coluna** no cabeçalho do quadro. Escolha nome e cor e confirme em **Criar coluna**. Depois de salvar, o quadro mostra a nova etapa. Para criar um cartão nela ou em qualquer outra, use **Adicionar tarefa** na coluna desejada. A criação de colunas também fica em **Ações do quadro**, inclusive em Lista e Prazos. O limite é de 30 colunas por quadro. A busca, os filtros e as visualizações ajudam a localizar o mesmo cartão. É possível mover uma tarefa em **Detalhes**, sem arrastar.
 
 O botão de sol ou lua alterna os temas. A primeira visita acompanha o sistema. Para reduzir as animações, marque **Reduzir movimento neste navegador** em **Repositório e acesso**. A preferência do sistema por menos movimento continua valendo. O tatu é decorativo. Confira o aviso de gravação e o histórico para verificar a posição salva. Veja a [aula 14](docs/curso/14-interface.md).
 

@@ -173,9 +173,12 @@ export async function fixture() {
           schema: 1, columns: structuredClone(columns) })
       } else {
         const board = state.boards[0]
-        if (c.board !== board?.id || (!['flow.set','card.reopen'].includes(c.type) && c.column !== 'a-fazer')) throw Error('Quadro ou coluna incorretos')
+        if (c.board !== board?.id || (!['flow.set','card.reopen','column.create','card.create'].includes(c.type) && c.column !== 'a-fazer')) throw Error('Quadro ou coluna incorretos')
         const [source, target] = board.columns
-        if (c.type === 'flow.set') {
+        if (c.type === 'column.create') {
+          if (!c.name || c.column || board.columns.length >= 30) throw Error('Coluna inválida')
+          board.columns.push({ id: 'etapa-' + (board.columns.length + 1), name: c.name, color: c.color, cards: [] })
+        } else if (c.type === 'flow.set') {
           board.flow = { rules: c.automation, closed: [], collaborators: {}, dependencies: {}, notices: {} }
         } else if (c.type === 'card.close') {
           api.closed = source.cards.shift()
@@ -193,7 +196,9 @@ export async function fixture() {
           Object.assign(source.cards[0], c)
         } else if (c.type === 'card.create') {
           const reference = state.prefix ? state.prefix + '-1' : null
-          source.cards.push({ ...c, id: c.requestId, order: 0, reference })
+          const destination = board.columns.find(item => item.id === c.column)
+          if (!destination) throw Error('Destino incorreto')
+          destination.cards.push({ ...c, id: c.requestId, order: 0, reference })
         } else if (c.type === 'card.move' && c.destination === 'concluido' && c.card === source.cards[0]?.id) {
           target.cards.push(source.cards.shift())
         } else throw Error('Comando inesperado')
@@ -201,6 +206,7 @@ export async function fixture() {
       state.commits.unshift({
         hash: (state.commits.length + 11).toString(16).padStart(40, '0'),
         subject: c.type === 'board.create' ? 'Criar quadro fictício' :
+          c.type === 'column.create' ? 'Criar coluna fictícia' :
           c.type === 'card.move' ? 'Mover tarefa fictícia' : 'Criar tarefa fictícia',
         date: '2026-12-18T00:00:00Z',
       })

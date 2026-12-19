@@ -12,13 +12,14 @@ export const cardFields = z.object({
   priority: z.enum(priorities),
   due: z.union([z.literal(''), z.iso.date()]),
 })
+export const maxColumns = 30
 export const columnFile = z.object({ id, name, color: z.enum(colors) })
 export const boardFile = z.object({
   schema: z.literal(1),
   id,
   name,
   color: z.enum(colors),
-  columns: z.array(columnFile).min(1).max(30),
+  columns: z.array(columnFile).min(1).max(maxColumns),
 })
 export const taskFile = cardFields.omit({ description: true }).extend({
   id,

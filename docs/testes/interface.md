@@ -16,6 +16,15 @@ Confira a saída do executor antes de encerrar. O resultado esperado é zero fal
 
 **Em falha**, identifique o primeiro cenário e a ação anterior. Para o axe-core, leia o nome da regra, o seletor e o motivo. Reproduza com dados sintéticos na mesma largura. Confira o estilo calculado do elemento e dos fundos sobrepostos. Corrija o componente ou a cor compartilhada, reconstrua a imagem e repita os dois temas. Um resultado automático limpo ainda exige as verificações abaixo.
 
+## Criar colunas e tarefas
+
+Use uma demonstração isolada com escrita, dados descartáveis e várias colunas. A gravação cria commits no Git local da demonstração. Nunca use um workspace de cliente. O [Chromium](../../front/tests/browser/kanban.test.mjs) simula a API. Para a prova manual, repita também com teclado físico, toque e leitor de tela.
+
+1. Em Kanban, confirme **Nova coluna** no cabeçalho e **Adicionar tarefa** em cada etapa. Role até o fim e confirme a ausência de outra ação sob o quadro. Em Lista e Prazos, use o menu **Ações do quadro**.
+2. Com Tab e Enter, abra **Nova coluna**. O foco deve chegar a **Nome**. Cancele com Escape, confira o retorno ao botão e a ausência de commit. Depois crie uma etapa de teste. Aguarde a confirmação. No Kanban, confira se a coluna criada ficou visível e se o leitor anuncia o título. Crie uma tarefa a partir dela, recarregue e confira a posição e o histórico.
+3. Repita em uma tela estreita com uma tarefa encerrada. Confira **Encerradas**, o seletor **Colunas** e a ação principal, sem rolagem lateral da página. A rolagem horizontal dentro do quadro é esperada. Verifique que os avisos deixam os cliques chegarem aos controles e que o foco segue visível. O teste simulado cobre o limite de 30 colunas e o modo somente leitura sem usar uma conta real.
+4. Se a posição, a autorização ou o histórico divergir, interrompa a escrita e releia o quadro antes de repetir. Preserve o volume para investigar. Registre somente condições do teste e resultados. Ao terminar, encerre a instância de teste sem remover volumes existentes.
+
 ## Roteiro de pessoa ou agente
 
 1. Anote navegador, dispositivo, largura, zoom e preferências iniciais. Use um perfil de teste e comece com o tema claro do sistema. Confira a assinatura vermelha e o símbolo na aba. Troque o tema pelo botão de sol ou lua, recarregue e abra outra aba. Repita em escuro. Verifique menus, dicas, seletores, campos de data, filtros ativos, editor, Markdown, histórico, avisos, erros e estados desabilitados. A abertura de diálogos e a prévia de arraste também devem usar a paleta ativa.

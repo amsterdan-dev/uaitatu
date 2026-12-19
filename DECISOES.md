@@ -74,6 +74,14 @@ O responsável pediu que as [dez propostas originais e suas inspirações](docs/
 
 **Aplicação por delegação.** Em continuidade à [escolha do nome](#escolha-do-nome-do-produto), substituímos o símbolo provisório pelos dois vetores e preservamos os originais. Usamos a paisagem mineira na entrada e no espaço disponível do quadro, ícones e rótulos junto das cores e uma preferência local de movimento. O tatu tem poses articuladas e reações breves. Ele não recebe conteúdo dos cartões nem participa da autorização, do arraste ou da gravação. A criação de tarefa ganhou um atalho no Kanban. O [guia visual](DESIGN.md) documenta os detalhes. Não há migração de dados ou da preferência de tema.
 
+**Substituída em parte em 19/12/2026.** A revisão com o responsável começou antes do encerramento do projeto. A [primeira mudança solicitada](#ações-de-criação-no-kanban) substitui o atalho de criação de tarefa no cabeçalho. Os requisitos visuais, temas e acessibilidade continuam vigentes.
+
+#### Ações de criação no Kanban
+
+**Decisão do responsável em 19/12/2026.** Antes, **Nova tarefa** no cabeçalho iniciava o cartão na primeira coluna. **Nova coluna** ficava abaixo do quadro e no menu. Como cada coluna já oferece criação de tarefas, o botão vermelho do cabeçalho passa a ser **Nova coluna**. Retirar a ação do rodapé e manter **Adicionar tarefa** em cada etapa.
+
+**Aplicação por delegação.** Preservar o menu de ações para as demais visualizações. Indicar o limite já definido pelo núcleo em vez de pedir um nome que não poderá ser salvo. Após criar no Kanban, levar o foco até a etapa confirmada pelo servidor. Ao cancelar, voltar ao botão. O [guia visual](DESIGN.md#ações-do-quadro) e a [prova de interface](docs/testes/interface.md#criar-colunas-e-tarefas) cobrem os detalhes. A mudança não exige migração nem amplia permissões.
+
 ## Público e controle dos dados
 
 Qualquer pessoa ou empresa poderá usar o Notegit. O princípio central é que cada pessoa ou organização mantenha o controle dos próprios dados e possa continuar a usá-los mesmo que deixe de usar o Notegit.

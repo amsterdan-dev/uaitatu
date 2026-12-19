@@ -192,8 +192,6 @@
   }
   .workspace-session.restricted { color: var(--amber); background: color-mix(in srgb, var(--amber) 6%, var(--card)); }
   .workspace-session .button { @apply text-[.8125rem] min-h-8 border-0 bg-transparent; }
-  .board-end { @apply px-[var(--gutter)] pb-5; }
-  .board-end .text-button { @apply flex gap-2 items-center min-h-10 text-muted; }
 
   .workspace { @apply max-w-[var(--frame)] min-w-0 mx-auto; }
   .board-top { @apply grid grid-cols-[minmax(0,_1fr)] gap-2 px-[var(--gutter)] pt-3.5 bg-card; }
@@ -584,7 +582,7 @@
   .flash-error {
     @apply py-[9px] px-3 bg-danger-fill text-danger [border:1px_solid_var(--rule)] mb-3 text-[13px] leading-[1.45];
   }
-  .toast-list { @apply fixed right-4 bottom-4 z-18 m-0 p-0 list-none max-w-[calc(100vw_-_32px)]; }
+  .toast-list { @apply fixed left-1/2 -translate-x-1/2 top-3 pointer-events-none z-18 w-max m-0 p-0 list-none max-w-[calc(100vw_-_32px)]; }
   .toast {
     @apply flex items-center gap-2 py-[11px] px-[13px] bg-success-fill text-success [border:1px_solid_var(--success)]
       shadow-[0_6px_23px_var(--shadow)] text-[13px];
@@ -706,10 +704,10 @@
     .board-title-line { @apply justify-between; }
     .board-title h1 { @apply text-[1.55rem]; }
     .board-title p { @apply text-[.875rem] mt-1; }
-    .board-actions { @apply w-full justify-between; }
+    .board-actions { @apply max-w-full flex-wrap justify-between w-full; }
     .board-actions:empty { @apply hidden; }
-    .board-actions :is(.jump-column,.new-task) { @apply text-[.8125rem] px-3 min-h-9; }
-    .board-actions .new-task { @apply ml-auto; }
+    .board-actions .button { @apply text-[.8125rem] px-3 min-h-[42px]; }
+    .board-actions .new-column { @apply ml-auto; }
     .board-actions:not(:has(.jump-column)) .team-filters { @apply flex; }
     .team-filters .avatar { @apply w-7 h-7; }
     .task-tools { @apply gap-2; }
@@ -790,7 +788,7 @@
   }
   .button:active:not(:disabled), .icon-button:active:not(:disabled) { scale: .975; }
   .column-menu .icon-button { margin: 0; }
-  .column-head { cursor: auto; }
+  .column-head { cursor: auto; scroll-margin-top: 4rem; }
   .column[data-reorderable] .column-head { cursor: grab; }
   .column-heading .column-head[aria-busy=true]::before { top: 0; }
   .task-card:focus-visible { outline-offset: 2px; }
@@ -858,10 +856,14 @@
     .workspace-header .button.board-picker, .workspace-header .icon-button, .workspace-header .connection-action,
     .workspace-header .header-history { min-width: 38px; }
   }
+  @media (max-width: 460px) {
+    .title-row .board-actions:has(.closed-tasks) .button { @apply gap-1 px-2; }
+    .board-actions .closed-tasks ~ .jump-column { @apply w-10; }
+    .board-actions .closed-tasks ~ .jump-column > :is(span,svg:last-child) { display: none; }
+  }
   @media (max-width: 414px) {
     .title-row .serra { display: none; }
     .title-row .board-actions { width: 100%; }
-    .title-row .board-actions .button { min-height: 42px; }
     .title-row .board-title { max-width: 100%; }
   }
   @media (forced-colors: active) {
@@ -895,7 +897,11 @@ html[data-workspace-hidden]::before {
 .flow fieldset, .flow-note {
   background: var(--surface); border: 1px solid var(--rule); border-radius: 5px; padding: .85rem;
 }
-.flow-note { border-inline-start: 3px solid var(--focus); }
+.flow-note {
+  display: grid; justify-items: start; gap: .6rem;
+  background: color-mix(in srgb, var(--focus) 7%, var(--card));
+  border-color: color-mix(in srgb, var(--focus) 32%, var(--card));
+}
 .flow :is(summary, legend) { font-weight: 650; }
 .flow :is(summary, label) { cursor: pointer; padding-block: .25rem; }
 .flow :is(input:not([type=checkbox]), select, textarea) {

@@ -28,8 +28,16 @@ O [terceiro SVG](front/src/tatu.svg) deriva do símbolo e separa as articulaçõ
 - A [paleta](front/src/style.css) distingue página, superfície de apoio, cartão, texto e divisórias. Use Geist para controles e textos e Chivo para títulos, servidas localmente. Os controles têm raios curtos e os avatares são circulares.
 - Vermelho identifica marca, ação principal e visualização ativa. Erros trazem texto de recuperação e tom próprio. Verde confirma, âmbar pede atenção e azul marca o foco no tema claro. No escuro, o foco fica azul claro e os textos coloridos recebem mais luminosidade.
 - A cor de cada coluna vem do quadro. Repita o nome e o ícone nas tabelas. Mostre prioridade por bandeira e palavra, etiquetas por nome e responsáveis por iniciais e nome. Separe número da tarefa, título e metadados. A alternância de tema vale também para portais, Markdown e arraste.
-- **Nova tarefa** começa na primeira coluna do Kanban e permite escolher outra no formulário. **Adicionar tarefa** parte da respectiva coluna. **Nova coluna** está no fim do quadro e no menu de ações. A leitura mantém as restrições da API. No celular, **Colunas** permite saltar pelo quadro.
+- A ação vermelha do quadro cria uma coluna. A de cada coluna cria uma tarefa na etapa escolhida. Os controles de criação exigem escrita. No celular, **Colunas** permite saltar pelo quadro.
 - A preferência de tema continua em `notegit:theme`. Na primeira visita o navegador segue o sistema. A redução adicional usa `uaitatu:motion` com `off` ou `auto`. A redução do sistema sempre prevalece. Nenhuma preferência faz parte do Git do workspace.
+
+### Ações do quadro
+
+Em 19/12/2026, o responsável [substituiu a distribuição anterior](DECISOES.md#ações-de-criação-no-kanban). **Nova coluna** ocupa o lugar de **Nova tarefa** no cabeçalho do Kanban. Não há botão no rodapé do quadro. **Adicionar tarefa** permanece em cada coluna, e o formulário permite escolher o destino. O menu **Ações do quadro** continua disponível. Aos 30 itens, os dois caminhos para criar colunas indicam o limite. A confirmação transitória fica no topo, sem interceptar cliques, abaixo dos diálogos na ordem das camadas.
+
+Com **Encerradas** visível, os botões ultrapassavam a tela em celulares. Agora a faixa admite quebra de linha e, até 460 px nessa situação, o seletor de coluna fica compacto e conserva o nome acessível. O diálogo devolve o foco ao controle de origem ao cancelar. Após gravar, a coluna nova recebe o foco no Kanban, mesmo se antes estivesse fora da tela.
+
+A revisão do aviso de merge substituiu a faixa lateral por fundo suave e contorno no tema. O texto e a ação do aviso permanecem. Verifique ambos os temas, a navegação com teclado e a confirmação de gravação no [manual](docs/testes/interface.md#criar-colunas-e-tarefas).
 
 ### Movimento
 
@@ -37,7 +45,7 @@ A [API de animação do Motion](https://motion.dev/docs/animate) conduz o passo,
 
 A pesquisa incluiu o [avatar de formulário de Darin Senneff](https://codemyui.com/signup-password-field-reaction-yeti-mascot-login-form/) e a [mascote que reage às opções de entrega em Rive](https://rive.app/marketplace/23165-43475-target-dog-interactive-delivery-options-ui/). A ideia aproveitada foi relacionar a pose ao evento. Usamos o desenho do responsável e o Motion já presente no front. O [Impeccable](https://github.com/pbakaus/impeccable) orientou a revisão de hierarquia, contraste e movimento em uma ferramenta de uso diário.
 
-Consulte a [aula 14](docs/curso/14-interface.md) e o [roteiro de revisão](docs/testes/interface.md). A validação visual pelo responsável ficou para o encerramento das tarefas do projeto.
+Consulte a [aula 14](docs/curso/14-interface.md) e o [roteiro de revisão](docs/testes/interface.md). A validação visual pelo responsável, inicialmente prevista para o fim do projeto, começou com a revisão das ações do quadro.
 
 Na demonstração numerada, a referência acompanha a tarefa no Kanban, nas visões em tabela e no editor. É possível pesquisar por sigla e número. Conflitos de numeração geram um aviso textual e ocultam a referência ambígua. Um workspace antigo continua utilizável sem número. Os temas, o editor, a movimentação otimista e os controles Kobalte permanecem na interface.
 

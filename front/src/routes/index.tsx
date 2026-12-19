@@ -33,7 +33,7 @@ import { micromark } from 'micromark'
 import { gfm, gfmHtml } from 'micromark-extension-gfm'
 import { drag as motionDrag, motionValue } from 'motion'
 import { animate } from 'motion/mini'
-import { colors, priorities, reorderColumns, type Board, type Card, type Color, type Column, type Command, type Draft, type Snapshot, type WorkspaceSelection } from '../model'
+import { colors, maxColumns, priorities, reorderColumns, type Board, type Card, type Color, type Column, type Command, type Draft, type Snapshot, type WorkspaceSelection } from '../model'
 import { exportWorkspace, getSession, getWorkspace, readIndividual, saveIndividual, saveWorkspace, signIn, signOut } from '../server/functions'
 import { GitHubPermissions } from '../GitHubPermissions'
 import { Serra, cardVisitor, enterSurface, quiet, setQuiet, useMotionPreference } from '../Tatu'
@@ -302,6 +302,8 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
     return pending?.type === type && pending.board === boardId && pending.id === id
   }
   const view = () => selection().view ?? 'board'
+  const columnLimit = () => (board()?.columns.length ?? 0) >= maxColumns
+  const columnAction = () => columnLimit() ? `Limite de ${maxColumns} colunas` : 'Nova coluna'
   const tasks = createMemo(() => {
     const current = board()
     if (!current) return []
@@ -354,6 +356,23 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
       cancelAnimationFrame(cardScrollFrame)
     })
   })
+
+  // Kobalte restores the trigger on close. Only override it for an explicit jump or a confirmed creation.
+  let columnToFocus: { board: string; id: string } | undefined
+  function focusColumnOnClose(event: Event) {
+    const destination = columnToFocus
+    columnToFocus = undefined
+    if (!destination || view() !== 'board' || board()?.id !== destination.board || modal() || !kanban?.isConnected) return
+    const target = kanban.querySelector<HTMLElement>(`[data-column-header="${destination.id}"]`)
+    if (!target) return
+    event.preventDefault()
+    // The dropdown still focuses its trigger synchronously after this callback.
+    queueMicrotask(() => {
+      if (!target.isConnected || modal()) return
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      target.focus({ preventScroll: true })
+    })
+  }
 
   function select(id?: string, mode?: View) {
     cancelColumnDrag()
@@ -581,6 +600,10 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
         if (result.locked) setModal(undefined)
       })
       if (result.error || result.locked) return
+      if (command.type === 'column.create' && view() === 'board') {
+        const created = result.state?.boards.find(item => item.id === command.board)?.columns.at(-1)
+        if (created) columnToFocus = { board: command.board, id: created.id }
+      }
       if (command.type !== 'card.edit' && !optimisticMove) setModal(undefined)
       if (command.type === 'card.move' && result.state) welcomeCard?.(command.card)
       if (command.type === 'board.create') chooseBoard(result.board!)
@@ -996,7 +1019,7 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
                           <DropdownMenu.Trigger class="icon-button" disabled={!writable() || busy()} aria-label="Ações do quadro" title="Ações do quadro"><Ellipsis size={20} /></DropdownMenu.Trigger>
                           <DropdownMenu.Portal>
                             <DropdownMenu.Content class="floating-menu">
-                              <DropdownMenu.Item onSelect={() => open({ type: 'column', board: current() })}><Columns3 size={15} /> Nova coluna</DropdownMenu.Item>
+                              <DropdownMenu.Item disabled={columnLimit()} onSelect={() => open({ type: 'column', board: current() })}><Columns3 size={15} /> {columnAction()}</DropdownMenu.Item>
                               <DropdownMenu.Item onSelect={() => open({ type: 'flow', board: current() })}>Automações e proteções</DropdownMenu.Item>
                               <DropdownMenu.Item onSelect={() => open({ type: 'board', board: current() })}><Pencil size={15} /> Editar quadro</DropdownMenu.Item>
                               <DropdownMenu.Separator class="menu-separator" />
@@ -1009,7 +1032,7 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
                     </div>
                     <Serra />
                     <div class="board-actions">
-                      <Show when={current().flow?.closed.length}><Button class="button" disabled={busy()} onClick={() => open({ type: 'closed', board: current() })}>Encerradas ({current().flow?.closed.length})</Button></Show>
+                      <Show when={current().flow?.closed.length}><Button class="button closed-tasks" disabled={busy()} onClick={() => open({ type: 'closed', board: current() })}>Encerradas ({current().flow?.closed.length})</Button></Show>
                       <Show when={members().length > 0}>
                         <ToggleGroup class="team-filters" aria-label="Filtrar por responsável" value={assignee() || null}
                           onChange={(name) => setAssignee(typeof name === 'string' ? name : '')}>
@@ -1023,17 +1046,13 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
                       <Show when={view() === 'board'}>
                         <DropdownMenu placement="bottom-start" gutter={7} modal={false}>
                           <DropdownMenu.Trigger class="button jump-column" aria-label="Colunas · Ir para coluna">
-                            <Columns3 size={16} /> Colunas <ChevronDown size={14} />
+                            <Columns3 size={16} /><span>Colunas</span><ChevronDown size={14} />
                           </DropdownMenu.Trigger>
                           <DropdownMenu.Portal>
-                            <DropdownMenu.Content class="floating-menu positions-menu">
+                            <DropdownMenu.Content class="floating-menu positions-menu" onCloseAutoFocus={focusColumnOnClose}>
                               <For each={displayedColumns(current())}>{(column) => (
                                 <DropdownMenu.Item class={`tone-${column.color}`} onSelect={() => {
-                                  const target = kanban?.querySelector<HTMLElement>(`[data-column-header="${column.id}"]`)
-                                  requestAnimationFrame(() => {
-                                    target?.scrollIntoView({ block: 'nearest', inline: 'start' })
-                                    target?.focus({ preventScroll: true })
-                                  })
+                                  columnToFocus = { board: current().id, id: column.id }
                                 }}>
                                   <span class="status-dot" aria-hidden="true" />{column.name}
                                 </DropdownMenu.Item>
@@ -1041,9 +1060,9 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
                             </DropdownMenu.Content>
                           </DropdownMenu.Portal>
                         </DropdownMenu>
-                        <Show when={writable() && current().columns.length}>
-                          <Button class="button primary new-task" disabled={busy()} onClick={() => open({ type: 'card', board: current(), column: current().columns[0] })}>
-                            <Plus size={18} /> Nova tarefa
+                        <Show when={writable()}>
+                          <Button class="button primary new-column" disabled={busy() || columnLimit()} onClick={() => open({ type: 'column', board: current() })}>
+                            <Show when={!columnLimit()}><Plus size={18} /></Show>{columnAction()}
                           </Button>
                         </Show>
                       </Show>
@@ -1172,14 +1191,11 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
                             <div class="card-drop-gap" aria-hidden="true" style={{ height: `${moving().height}px`, order: gapIndex() * 2 }} />
                           )}</Show>
                         </div>
-                        <Show when={writable()}><Button class="add-card" aria-label={`Adicionar tarefa em ${column().name}`} onClick={() => open({ type: 'card', board: current(), column: column() })}><Plus size={15} /> Adicionar tarefa</Button></Show>
+                        <Show when={writable()}><Button class="add-card" disabled={busy()} aria-label={`Adicionar tarefa em ${column().name}`} onClick={() => open({ type: 'card', board: current(), column: column() })}><Plus size={15} /> Adicionar tarefa</Button></Show>
                       </section>
                     )
                   }}</For>
                 </div>
-                <Show when={writable()}>
-                  <div class="board-end"><Button class="text-button" disabled={busy()} onClick={() => open({ type: 'column', board: current() })}><Plus size={16} /> Nova coluna</Button></div>
-                </Show>
                 <Show when={cardDrag()}>{(moving) => (
                   <Portal>
                     <div class="task-card card-drag-preview" aria-hidden="true" style={{
@@ -1233,7 +1249,8 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
           <CardEditor target={target} owner={data().draftOwner} revision={state()?.revision ?? ''} boards={state()?.boards ?? []} readOnly={!writable() || staleEditor()} editor={editor} columns={state()?.boards.find(({ id }) => id === editor.board.id)?.columns ?? editor.board.columns}
             busy={busy()} close={() => setModal(undefined)} save={apply} remove={confirm} error={alert()} />
         ) : (
-          <Dialog destructive={editor.type === 'confirm'} title={modalTitle(editor)} close={() => setModal(undefined)} busy={busy()}>
+          <Dialog destructive={editor.type === 'confirm'} title={modalTitle(editor)} close={() => setModal(undefined)} busy={busy()}
+            onCloseAutoFocus={editor.type === 'column' ? focusColumnOnClose : undefined}>
             <Show when={alert()}><Alert as="p" class="flash-error">{alert()}</Alert></Show>
             {editor.type === 'flow' && <BoardFlow board={editor.board} busy={busy()} save={apply} />}
             {editor.type === 'closed' && <Closed board={editor.board} readOnly={!writable() || staleEditor()} busy={busy()} save={apply} />}
@@ -1438,6 +1455,7 @@ function Dialog(props: {
   close: () => void
   busy: boolean
   titleField?: JSX.Element
+  onCloseAutoFocus?: (event: Event) => void
   editingTitle?: boolean
   destructive?: boolean
   headerActions?: JSX.Element
@@ -1469,6 +1487,8 @@ function Dialog(props: {
             if (target) { event.preventDefault(); target.focus() }
           }}
           onCloseAutoFocus={(event) => {
+            props.onCloseAutoFocus?.(event)
+            if (event.defaultPrevented) return
             const task = taskId && document.querySelector<HTMLElement>(`[data-card-id="${taskId}"] button`)
             const target = opener?.isConnected ? opener : task
             if (target instanceof HTMLElement) {
