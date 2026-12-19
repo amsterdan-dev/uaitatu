@@ -1,0 +1,9 @@
+# Somente com login + vínculos e autorização explícita para escritas reais.
+services:
+  back:
+    environment:
+      UAITATU_WEBHOOK_SECRET_FILE: /run/secrets/automation_hook
+    secrets: [automation_hook]
+secrets:
+  automation_hook:
+    file: ${UAITATU_HOOK_FILE:?Informe o arquivo externo do segredo do webhook}

@@ -1,0 +1,50 @@
+name: uaitatu
+services:
+  back:
+    build: ./back
+    environment:
+      TRAMA_DATA_DIR: /data
+      ASPNETCORE_ENVIRONMENT: Development
+      Logging__LogLevel__Microsoft: Warning
+      DOTNET_PROCESSOR_COUNT: "2"
+    volumes:
+      - workspace:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+      start_period: 20s
+    develop:
+      watch:
+        - action: rebuild
+          path: ./back
+          ignore: ["**/bin/", "**/obj/"]
+  front:
+    build: ./front
+    environment:
+      UAITATU_API_URL: http://back:8080
+      RAYON_NUM_THREADS: "2"
+    ports:
+      - "127.0.0.1:${UAITATU_PORT:-3001}:3001"
+    depends_on:
+      back:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync
+          path: ./front/src
+          target: /web/src
+        - action: sync
+          path: ./front/public
+          target: /web/public
+        - action: rebuild
+          path: ./front/package-lock.json
+        - action: rebuild
+          path: ./front/package.json
+        - action: rebuild
+          path: ./front/tsconfig.json
+        - action: rebuild
+          path: ./front/vite.config.ts
+volumes:
+  workspace:

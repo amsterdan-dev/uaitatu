@@ -8,3 +8,12 @@ dist/
 .kanban-data/
 nextjs-jira-clone/
 *.pem
+**/bin/
+**/obj/
+**/TestResults/
+.vs/
+.idea/
+*.user
+
+# Exportações de workspaces podem conter histórico privado.
+*.bundle

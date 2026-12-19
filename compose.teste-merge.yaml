@@ -1,0 +1,22 @@
+# Laboratório opcional. Atua apenas na cópia descartável do SDK de desenvolvimento.
+services:
+  back:
+    environment:
+      UAITATU_MERGE_BRANCH: ${UAITATU_MERGE_BRANCH:?Informe a branch exclusiva do PR de treino}
+    volumes:
+      - ./scripts/FalhaMerge.cs:/app/src/UaiTatu.Infrastructure/FalhaMerge.cs:ro
+    command:
+      - sh
+      - -ec
+      - |
+        arquivo=src/UaiTatu.Infrastructure/AutomationGitHub.cs
+        if ! grep -q 'FalhaMerge\.' "$$arquivo"; then
+          sed -i '/var previous = state.Pulls.GetValueOrDefault/i\        FalhaMerge.Antes(e);' "$$arquivo"
+          sed -i '/!await github.CommitToRefAsync(token, id, revision/ {
+            n
+            /throw new InvalidOperationException();/a\                FalhaMerge.Depois(e);
+          }' "$$arquivo"
+        fi
+        test "$$(grep -c 'FalhaMerge.Antes(e)' "$$arquivo")" = 1
+        test "$$(grep -c 'FalhaMerge.Depois(e)' "$$arquivo")" = 1
+        exec dotnet run --project src/UaiTatu.Api --no-restore

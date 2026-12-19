@@ -1,0 +1,15 @@
+{
+    admin off
+    # Evita registrar URLs privadas e parâmetros do retorno OAuth em erros do proxy.
+    log {
+        output discard
+    }
+}
+{$UAITATU_DOMAIN} {
+    header {
+        defer
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+    }
+    reverse_proxy front:3001
+}

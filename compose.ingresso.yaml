@@ -1,0 +1,24 @@
+# Complemento opcional. Encaminhe somente esta porta local no futuro ensaio HTTPS.
+services:
+  ingresso:
+    image: nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    user: nginx
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:mode=1777,size=16m"]
+    mem_limit: 64m
+    pids_limit: 16
+    volumes:
+      - ./ops/ingresso.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "127.0.0.1:${UAITATU_HOOK_PORT:-3082}:8081"
+    depends_on:
+      back:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nginx -t"]
+      interval: 3s
+      timeout: 3s
+      retries: 8

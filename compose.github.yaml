@@ -1,0 +1,15 @@
+# Optional integration with a dedicated test repository. Only the API receives credentials.
+services:
+  back:
+    environment:
+      TRAMA_GITHUB_REPO: ${TRAMA_GITHUB_REPO:?Informe o repositório de teste}
+      TRAMA_GITHUB_BRANCH: ${TRAMA_GITHUB_BRANCH:-main}
+      TRAMA_GITHUB_APP_ID: ${TRAMA_GITHUB_APP_ID:?Informe o ID da GitHub App}
+      TRAMA_GITHUB_APP_PRIVATE_KEY_FILE: /run/secrets/github_pem
+      TRAMA_ACCESS_KEY: ${TRAMA_ACCESS_KEY:?Informe a chave local de acesso}
+      TRAMA_SECURE_COOKIE: ${TRAMA_SECURE_COOKIE:-false}
+    secrets:
+      - github_pem
+secrets:
+  github_pem:
+    file: ${TRAMA_GITHUB_APP_PRIVATE_KEY_FILE:?Informe o caminho absoluto do PEM}

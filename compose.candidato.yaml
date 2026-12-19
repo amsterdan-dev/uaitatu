@@ -1,0 +1,51 @@
+# Pré-liberação privada sobre compose.ensaio.yaml. Acesso no host ou via encaminhamento SSH.
+services:
+  back:
+    restart: unless-stopped
+    shm_size: 128mb
+    environment:
+      UAITATU_ORIGIN: https://localhost:3443
+      UAITATU_BETA_CAPACITY: "0"
+      UAITATU_MEASURE_READS: "1"
+      UAITATU_GITHUB_CLIENT_ID: ${UAITATU_GITHUB_CLIENT_ID:?Cliente do laboratório}
+      UAITATU_GITHUB_CLIENT_SECRET_FILE: /run/secrets/oauth
+    secrets: [oauth]
+    logging: &logs
+      driver: local
+      options: {max-size: "2m", max-file: "2"}
+  front:
+    restart: unless-stopped
+    ports: !reset []
+    logging: *logs
+  https:
+    image: nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    user: nginx
+    restart: unless-stopped
+    logging: *logs
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:mode=1777,size=16m"]
+    mem_limit: 64m
+    pids_limit: 16
+    cpus: 0.25
+    volumes:
+      - ./ops/candidato.conf:/etc/nginx/nginx.conf:ro
+    secrets: [certificate, key]
+    ports: ["127.0.0.1:3443:8443"]
+    depends_on:
+      front:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nginx -t"]
+      interval: 5s
+      timeout: 3s
+      retries: 8
+secrets:
+  oauth:
+    file: ${UAITATU_GITHUB_CLIENT_SECRET_FILE:?Arquivo OAuth externo}
+  certificate:
+    file: ${UAITATU_TLS_CERT_FILE:?Certificado externo para localhost}
+  key:
+    file: ${UAITATU_TLS_KEY_FILE:?Chave TLS externa}

@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/UaiTatu.Api/UaiTatu.Api.csproj" />
+    <Project Path="src/UaiTatu.Core/UaiTatu.Core.csproj" />
+    <Project Path="src/UaiTatu.Infrastructure/UaiTatu.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/UaiTatu.Tests/UaiTatu.Tests.csproj" />
+  </Folder>
+</Solution>

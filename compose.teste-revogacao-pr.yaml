@@ -1,0 +1,16 @@
+# Laboratório de desenvolvimento. Usar somente com a composição de automações.
+services:
+  back:
+    environment:
+      UAITATU_REVIEWER: ${UAITATU_REVIEWER:?Informe a conta revisora de treino}
+    volumes:
+      - ./scripts/PausaRevisao.cs:/app/src/UaiTatu.Infrastructure/PausaRevisao.cs:ro
+    command:
+      - sh
+      - -ec
+      - |
+        arquivo=src/UaiTatu.Infrastructure/AutomationGitHub.cs
+        grep -q 'PausaRevisao.Aguardar' "$$arquivo" ||
+          sed -i '/var id = await github.RefIdAsync(token, data.Target, head.Name, ct);/a\                await PausaRevisao.Aguardar(e, state, ct);' "$$arquivo"
+        test "$$(grep -c 'PausaRevisao.Aguardar' "$$arquivo")" = 1
+        exec dotnet run --project src/UaiTatu.Api --no-restore

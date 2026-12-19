@@ -1,0 +1,8 @@
+# Exclusivo de um laboratório de login sem outros usuários. Não concede permissões.
+services:
+  back:
+    volumes:
+      - ./scripts/pausar-backup.sh:/tmp/pausar-backup.sh:ro
+    command: ["sh", "/tmp/pausar-backup.sh"]
+  front:
+    command: ["sh", "-ec", "npm run build && HOST=0.0.0.0 PORT=3001 exec node .output/server/index.mjs"]

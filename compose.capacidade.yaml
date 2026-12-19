@@ -1,0 +1,7 @@
+# Somente sobre compose.ensaio.yaml. O cliente roda dentro da rede fechada.
+services:
+  front:
+    ports: !reset []
+networks:
+  default:
+    internal: true

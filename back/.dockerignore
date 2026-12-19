@@ -1,0 +1,8 @@
+**/obj
+**/bin
+**/TestResults
+**/.kanban-data
+**/.env*
+**/*.pem
+.git
+**/*.bundle

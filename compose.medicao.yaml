@@ -1,0 +1,28 @@
+# Somente com compose.ensaio.yaml. Login de desenvolvimento, sem escrita individual.
+services:
+  back:
+    shm_size: 128mb
+    environment:
+      UAITATU_MEASURE_READS: "1"
+      UAITATU_BETA_CAPACITY: "0"
+      UAITATU_ORIGIN: http://localhost:${UAITATU_MEASURE_PORT:-3001}
+      UAITATU_GITHUB_CLIENT_ID: ${UAITATU_GITHUB_CLIENT_ID:?Use o login do laboratório}
+      UAITATU_GITHUB_CLIENT_SECRET_FILE: /run/secrets/oauth
+    secrets: [oauth]
+    volumes:
+      - type: volume
+        source: admissoes
+        target: /data/beta
+        read_only: true
+        volume:
+          nocopy: true
+          subpath: beta
+  front:
+    ports: !override ["127.0.0.1:${UAITATU_MEASURE_PORT:-3001}:3001"]
+secrets:
+  oauth:
+    file: ${UAITATU_GITHUB_CLIENT_SECRET_FILE:?Arquivo externo do login}
+volumes:
+  admissoes:
+    external: true
+    name: ${UAITATU_LAB_VOLUME:?Volume de treino já ativado}

@@ -1,0 +1,15 @@
+# Ensaio de identidade com demonstração temporária. Use somente com compose.yaml.
+services:
+  back:
+    # Private mirror and bundle are built in the container's memory-backed filesystem.
+    shm_size: 128mb
+    environment:
+      UAITATU_BETA_CAPACITY: ${UAITATU_BETA_CAPACITY:-0}
+      UAITATU_ORIGIN: http://localhost:${UAITATU_PORT:-3001}
+      UAITATU_GITHUB_CLIENT_ID: ${UAITATU_GITHUB_CLIENT_ID:?Informe o Client ID da App de desenvolvimento}
+      UAITATU_GITHUB_CLIENT_SECRET_FILE: /run/secrets/github_client_secret
+    secrets:
+      - github_client_secret
+secrets:
+  github_client_secret:
+    file: ${UAITATU_GITHUB_CLIENT_SECRET_FILE:?Informe o caminho do segredo de login fora do projeto}

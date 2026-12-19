@@ -1,0 +1,13 @@
+# Complemento opcional do login. Monte somente chaves de duas Apps distintas.
+services:
+  back:
+    environment:
+      UAITATU_DATA_KEY: /run/secrets/link_data
+      UAITATU_CODE_CLIENT_ID: ${UAITATU_CODE_CLIENT_ID:?Informe o Client ID da UaiTatu Automations}
+      UAITATU_CODE_KEY: /run/secrets/link_code
+    secrets: [link_data, link_code]
+secrets:
+  link_data:
+    file: ${UAITATU_DATA_KEY_FILE:?Informe o caminho externo do PEM da App de dados}
+  link_code:
+    file: ${UAITATU_CODE_KEY_FILE:?Informe o caminho externo do PEM da App de projetos}

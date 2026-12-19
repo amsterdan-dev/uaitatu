@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../UaiTatu.Core/UaiTatu.Core.csproj" />
+    <ProjectReference Include="../UaiTatu.Infrastructure/UaiTatu.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

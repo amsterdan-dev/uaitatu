@@ -1,0 +1,110 @@
+# Instalação independente. Usar imagens release, banco dedicado e segredos externos.
+name: uaitatu-vps
+x-logs: &logs
+  driver: local
+  options: {max-size: "5m", max-file: "2"}
+x-process: &process
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  tmpfs: ["/tmp:mode=1777,size=64m"]
+  init: true
+  restart: unless-stopped
+  logging: *logs
+services:
+  db:
+    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    restart: unless-stopped
+    logging: *logs
+    environment:
+      POSTGRES_DB: uaitatu
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin
+    secrets: [db_admin, app_password]
+    volumes:
+      - banco:/var/lib/postgresql/data
+      - ./ops/estado.sql:/docker-entrypoint-initdb.d/10-estado.sql:ro
+      - ./ops/iniciar-vps.sh:/docker-entrypoint-initdb.d/20-iniciar.sh:ro
+    networks: [dados]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d uaitatu"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  back:
+    <<: *process
+    image: ${UAITATU_BACK_IMAGE:?Imagem release da API}
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [dados, aplicacao]
+    shm_size: 128mb
+    mem_limit: 1g
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: "8080"
+      Logging__LogLevel__Microsoft: Warning
+      UAITATU_PROFILE: vps
+      TRAMA_SECURE_COOKIE: "true"
+      UAITATU_ORIGIN: https://${UAITATU_DOMAIN:?Host sem protocolo}
+      UAITATU_BETA_CAPACITY: "${UAITATU_BETA_CAPACITY:-0}"
+      UAITATU_POSTGRES_FILE: /run/secrets/app_password
+      UAITATU_GITHUB_CLIENT_ID: ${UAITATU_GITHUB_CLIENT_ID:?Cliente de dados}
+      UAITATU_GITHUB_CLIENT_SECRET_FILE: /run/secrets/oauth
+      UAITATU_CODE_CLIENT_ID: ${UAITATU_CODE_CLIENT_ID:?Cliente de automações}
+      UAITATU_CODE_KEY: /run/secrets/code_key
+      UAITATU_DATA_KEY: /run/secrets/data_key
+      UAITATU_WEBHOOK_SECRET_FILE: /run/secrets/hook
+    secrets: [app_password, oauth, code_key, data_key, hook]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  front:
+    <<: *process
+    image: ${UAITATU_FRONT_IMAGE:?Imagem release da interface}
+    depends_on:
+      back: {condition: service_healthy}
+    networks: [aplicacao]
+    mem_limit: 512m
+    environment:
+      UAITATU_API_URL: http://back:8080
+      UAITATU_EVENTS: "1"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  https:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    logging: *logs
+    depends_on:
+      front: {condition: service_healthy}
+    environment:
+      UAITATU_DOMAIN: ${UAITATU_DOMAIN:?Host sem protocolo}
+    ports: ["80:80", "443:443"]
+    networks: [aplicacao]
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificados:/data
+      - config:/config
+networks:
+  aplicacao: {}
+  dados: {internal: true}
+volumes:
+  banco:
+  certificados:
+  config:
+secrets:
+  db_admin:
+    file: ${UAITATU_DB_ADMIN_FILE:?Senha administrativa externa}
+  app_password:
+    file: ${UAITATU_DB_PASSWORD_FILE:?Senha externa da aplicação}
+  oauth:
+    file: ${UAITATU_GITHUB_CLIENT_SECRET_FILE:?Segredo OAuth externo}
+  data_key:
+    file: ${UAITATU_DATA_KEY_FILE:?Chave externa de dados}
+  code_key:
+    file: ${UAITATU_CODE_KEY_FILE:?Chave externa de projetos}
+  hook:
+    file: ${UAITATU_HOOK_FILE:?Segredo externo de eventos}

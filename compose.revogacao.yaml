@@ -1,0 +1,19 @@
+# Ensaio real opcional, exclusivo do Compose de login em desenvolvimento.
+# O arquivo de teste e a chamada só existem na cópia do SDK neste contêiner.
+services:
+  back:
+    environment:
+      UAITATU_REVOGAR_LOGIN: ${UAITATU_REVOGAR_LOGIN:?Informe o login exclusivo do ensaio}
+    volumes:
+      - ./scripts/RevogarSessao.cs:/app/src/UaiTatu.Api/RevogarSessao.cs:ro
+    command:
+      - sh
+      - -ec
+      - |
+        arquivo=src/UaiTatu.Api/IndividualWorkspace.cs
+        grep -q 'RevogarSessao.AposLeitura' "$$arquivo" ||
+          sed -i '/await adapter.VerifyDeliveryAsync(ct);/a\        if (change == null) RevogarSessao.AposLeitura(context, login, token);' "$$arquivo"
+        grep -q 'RevogarSessao.AposLeitura' "$$arquivo"
+        exec dotnet run --project src/UaiTatu.Api --no-restore
+  front:
+    command: ["sh", "-ec", "npm run build && HOST=0.0.0.0 PORT=3001 exec node .output/server/index.mjs"]

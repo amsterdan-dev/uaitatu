@@ -1,0 +1,49 @@
+# Ensaio local independente. Dados fictícios, sem Apps e sem exposição externa.
+name: uaitatu-ensaio
+x-isolado: &isolado
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:mode=1777,size=64m"]
+  init: true
+  cpus: 1
+  mem_limit: 512m
+  pids_limit: 128
+services:
+  back:
+    <<: *isolado
+    build:
+      context: ./back
+      target: release
+    environment:
+      TRAMA_DATA_DIR: /data
+      ASPNETCORE_ENVIRONMENT: Production
+      Logging__LogLevel__Microsoft: Warning
+    volumes:
+      - dados:/data
+      - protecao:/home/app/.aspnet
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  front:
+    <<: *isolado
+    build:
+      context: ./front
+      target: release
+    environment:
+      UAITATU_API_URL: http://back:8080
+    depends_on:
+      back:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${UAITATU_ENSAIO_PORT:-3081}:3001"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3001/').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+volumes:
+  dados:
+  protecao:
