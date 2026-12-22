@@ -26,6 +26,14 @@ Este guia descreve o protótipo verificado em 22/12/2026. Para entender as razõ
 
 **Autoria.** Cinco commits passaram a usar `noreply` no autor e no responsável pelo commit. Nome, data, ordem, mensagens e implementação foram preservados. Os guias que apontavam para a revisão anterior ao monorepo foram corrigidos. Quem tiver uma cópia anterior deve guardar alterações locais separadamente e clonar a versão atual em outra pasta. Transfira só as mudanças necessárias e revise o diff. Mesclar o histórico anterior pode reintroduzir o e-mail. Confira a [aula 39](docs/curso/39-publicacao-codigo.md).
 
+**Conferência sem login.** Na primeira abertura, a lista da `main` já mostrava apenas endereços protegidos, mas um evento ainda apontava para uma revisão antiga. A API permitia ler os dados de autoria dessa revisão. O acesso voltou a ser privado e uma nova consulta sem sessão retornou 404. Isso limita novas consultas. Não há como garantir a remoção de cópias já obtidas. O [roteiro de conferência](docs/testes/publicacao-codigo.md#conferir-o-histórico-exposto) cobre o caso sem registrar endereços nem identificadores antigos nos guias.
+
+**Primeira execução do Actions.** Os scripts e o navegador com API simulada passaram. Os dois trabalhos que restauram a solução pararam com `NU1903` no NuGet. A correção adotada por delegação foi atualizar YamlDotNet de 16.3.0 para 18.1.2 conforme o [aviso de segurança](https://github.com/advisories/GHSA-r5w3-c3gf-w53h) e regenerar os três arquivos de bloqueio afetados. A auditoria e a restauração com versões fixadas continuam ativas. No Docker local passaram 256 testes .NET, a prova de quadros com Git e, em execução separada, o [ensaio com PostgreSQL e restauração](docs/testes/vps.md#prova-local). O ensaio local não altera a VPS.
+
+**Troca de repositório em 22/12/2026.** Com autorização do responsável, o original foi renomeado ainda privado. O novo [`notegit`](https://github.com/caranguejo-mg/notegit) nasceu vazio e público, com ID `1507270655`. A URL foi preservada. A publicação leva apenas a `main` revisada. Uma cópia adicional preserva os seis commits com autoria corrigida no instante da troca. Os registros da primeira execução do Actions estão guardados separadamente em local privado. As dez cópias Git foram restauradas em pastas descartáveis e conferidas por branch e tag.
+
+**Verificação da troca.** A retirada do original privado depende da conferência das cópias, da [prova sem login](docs/testes/publicacao-codigo.md#conferir-o-histórico-exposto) e do [resultado do Actions no novo projeto](https://github.com/caranguejo-mg/notegit/actions/workflows/verificar.yml). O número da execução recomeça no novo ID. Confira a revisão enviada e os dois trabalhos. A troca de ID do aplicativo não altera os IDs nem as permissões do par privado.
+
 ## Onde procurar no código
 
 | Assunto | Arquivos e responsabilidades |

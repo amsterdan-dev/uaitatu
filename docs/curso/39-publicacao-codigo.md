@@ -4,7 +4,7 @@
 
 ## Ponto de partida
 
-Retome o [ensaio da aula 38](38-quadros.md). O navegador faz uma mudança, o servidor grava em Git e o teste relê o resultado. A mesma prova pode rodar em uma máquina descartável do GitHub. O código e os exemplos fictícios vêm do repositório público. O Git de teste nasce dentro de um contêiner. O par privado fica reservado a operações reais das Apps.
+Retome o [ensaio da aula 38](38-quadros.md). O navegador faz uma mudança, o servidor grava em Git e o teste relê o resultado. A mesma prova pode rodar em uma máquina descartável do GitHub. O código e os exemplos fictícios vêm do repositório do aplicativo. O Git de teste nasce dentro de um contêiner. O par privado fica reservado a operações reais das Apps.
 
 Uma execução de integração contínua reúne verificações repetíveis. Um evento inicia o fluxo, cada trabalho recebe uma máquina e cada etapa executa uma ação ou um comando. O GitHub informa o resultado junto à revisão. Isso permite revisar uma contribuição mesmo com o site desligado.
 
@@ -15,6 +15,12 @@ Uma execução de integração contínua reúne verificações repetíveis. Um e
 3. Reproduza o primeiro trabalho com `contents: read` e a ação oficial de checkout fixada por revisão, sem guardar credenciais no clone. Execute os testes em contêineres isolados após construir as imagens. Mantenha as chaves das Apps, os arquivos de ambiente e as cópias privadas fora do repositório.
 4. No segundo trabalho, execute o [Chromium com API simulada](../../compose.ui.yaml). Depois use o [complemento de Git local](../../compose.quadros.yaml) e devolva o código de saída do serviço `ui`. Observe por que a limpeza tem `if: always()`. O ambiente de teste precisa ser encerrado mesmo se uma asserção falhar.
 5. Em [Actions](https://github.com/caranguejo-mg/notegit/actions/workflows/verificar.yml), localize o commit que está estudando. Identifique a parte que usa dados simulados e a que realmente lê o Git. Confira também o [roteiro de recuperação](../testes/publicacao-codigo.md#recuperar-uma-prova-antiga).
+
+## Por que uma compilação passa aqui e falha no GitHub?
+
+Na primeira execução, o teste de navegador com dados simulados passou. A API e o teste com Git local pararam durante a restauração das dependências. Eles têm uma etapa em comum. Procure `dotnet restore --locked-mode` no [Dockerfile do back](../../back/Dockerfile). O Docker pode reutilizar o resultado dessa etapa na máquina de desenvolvimento. Em uma máquina nova, o NuGet consulta os avisos de segurança durante a restauração. Uma versão fixada pode receber um aviso depois de ter sido instalada.
+
+O erro `NU1903` apontava para YamlDotNet, usado na leitura de YAML. A [versão central](../../back/Directory.Packages.props) passou para 18.1.2. Compare o número com `resolved` no [arquivo de bloqueio da infraestrutura](../../back/src/UaiTatu.Infrastructure/packages.lock.json). Siga o [ensaio sem cache](../testes/publicacao-codigo.md#reproduzir-uma-falha-de-restauração-do-nuget) e encontre a etapa de restauração na saída. Ela deve ser executada novamente e passar com a auditoria ativa. Não instale a versão antiga para reproduzir o alerta.
 
 ## Prática sem enviar alterações
 
@@ -27,3 +33,23 @@ python3 -B -m unittest discover -s scripts -p 'test_publicacao_codigo.py'
 **Resultado esperado.** O teste da integração contínua detecta que há mais ações de checkout do que instruções para descartar a credencial. Desfaça somente essa edição e repita o comando. Com um clone Git, os três casos devem passar. Não envie a alteração de treino. O teste reconhece padrões conhecidos e precisa ser acompanhado por revisão humana.
 
 **Variação.** Compare uma cópia Git e as configurações de um repositório hospedado. Explique por que restaurar as branches e tags não reinstala uma GitHub App. A etapa seguinte de operação continua sendo a [validação na VPS](37-vps.md). O fluxo público não faz deploy.
+
+## O que fica fora da lista de commits?
+
+Em uma pasta temporária vazia, crie um repositório de treino sem remoto. O exemplo usa endereços fictícios e não altera a identidade global.
+
+```sh
+git init -q -b main
+git config user.name 'Equipe de treino'
+git config user.email 'primeiro@example.invalid'
+git commit -q --allow-empty -m 'Início'
+anterior=$(git rev-parse HEAD)
+git config user.email 'segundo@example.invalid'
+git commit -q --amend --allow-empty --reset-author --no-edit
+git log main --format='%ae'
+git show -s --format='%ae' "$anterior"
+```
+
+A lista da branch mostra apenas o segundo endereço. A consulta direta ainda encontra o primeiro. Um link antigo em um evento do servidor também pode apontar para uma revisão fora da branch. Por isso o [manual](../testes/publicacao-codigo.md#conferir-o-histórico-exposto) inclui uma verificação sem login. Use somente o exemplo local nesta aula.
+
+**Atividade de conferência.** Compare o `id` e o `full_name` nos [metadados públicos](https://api.github.com/repos/caranguejo-mg/notegit) com o [registro da troca](../../MANUTENCAO.md#publicação-do-código-e-laboratório-permanente). O nome na URL é o mesmo que o projeto usava antes. O número identifica o novo repositório. É por esse motivo que a validação de um vínculo precisa conferir o ID mesmo quando o nome parece familiar.
