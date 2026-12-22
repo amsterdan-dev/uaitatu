@@ -1,6 +1,6 @@
 # Testes seletivos no GitHub Actions
 
-[Decisão](../../DECISOES.md#uso-moderado-do-github-actions) · [Workflow](../../.github/workflows/verificar.yml) · [Aula 40](../curso/40-actions.md)
+[Decisão](../../DECISOES.md#uso-moderado-do-github-actions) · [Workflow](../../.github/workflows/verificar.yml) · [Guia de operação](../operacao/github-actions.md) · [Aula 40](../curso/40-actions.md) · [Aula 41](../curso/41-tempo-da-suite.md) · [Aula 42](../curso/42-franquia-actions.md)
 
 ## Antes de enviar
 
@@ -22,13 +22,13 @@ O [seletor](../../scripts/selecionar_ci.py) soma as necessidades de todos os arq
 | Mudança | Provas esperadas |
 | --- | --- |
 | Somente Markdown da raiz ou de `docs/` | Documentação e publicação. O contrato de dados abaixo é a exceção. |
-| Scripts Python de operação | Suíte Python. |
+| Scripts Python de operação fora da infraestrutura compartilhada | Suíte Python. |
 | Testes .NET e implementação de infraestrutura C# | Python, .NET e Chromium com API e Git locais. |
 | Interface, CSS, imagens do front, dependências e testes do front | Python, tipagem, build, Chromium com API simulada e com API e Git locais. |
 | Contrato, API, núcleo, infraestrutura compartilhada, seletor ou caminho desconhecido | Suíte completa. |
 | Execução manual, tag `v*`, primeiro envio, envio forçado ou histórico incerto | Suíte completa. |
 
-A API e o núcleo contêm tipos compartilhados com o navegador. Por precaução, entram integralmente no grupo de contrato, junto com `FORMATO.md` e sua cópia, serialização Markdown, arquivos de workspace, `model.ts`, servidor do front e rotas de autenticação e eventos. O grupo compartilhado inclui Dockerfiles, `docker-bake.hcl`, Compose, `ops/`, configuração central do .NET e o workflow. Confira a lista exata no seletor sempre que criar uma nova fronteira entre o back e o front.
+A API e o núcleo contêm tipos compartilhados com o navegador. Por precaução, entram integralmente no grupo de contrato, junto com `FORMATO.md` e sua cópia, serialização Markdown, arquivos de workspace, `model.ts`, servidor do front e rotas de autenticação e eventos. O grupo compartilhado inclui Dockerfiles, `docker-bake.hcl`, Compose, `ops/`, configuração central do .NET e o workflow. Também inclui `railway.json`, `railway.mjs`, a rota `health.ts`, `scripts/test_railway.py` e `scripts/ensaio_publicacao.py`. A [simulação do Railway com PostgreSQL](railway.md#prova-local-sem-conta) é uma prova separada que se executa localmente. Confira a lista exata no seletor sempre que criar uma nova fronteira entre o back e o front.
 
 ## Verificar no GitHub
 
@@ -97,7 +97,31 @@ PLANOS
 
 Para conferir o efeito do cache do Docker em uma máquina de testes, execute `docker buildx bake -f docker-bake.hcl --no-cache --load --progress=plain` e repita sem `--no-cache`. Isso baixa pacotes e substitui as quatro etiquetas locais indicadas no plano. Antes, confirme que nenhum outro projeto depende delas. Mantenha `CACHE_CI` desligado. Confira a restauração inicial e as duas instalações do npm em cache na segunda passagem. O estágio `audit` e a compilação de `publish` do front devem aparecer nas duas. Os destinos são locais, sem envio a registro de imagens.
 
+## Conferir o cache sem executar o workflow
+
+Use GitHub CLI com leitura de Actions, Python 3.10 ou superior e uma conexão à internet. O comando faz apenas consultas. Ele lista as páginas da [API de cache](https://docs.github.com/en/rest/actions/cache#list-github-actions-caches-for-a-repository), descarta nomes e soma o tamanho de cada entrada uma vez. Nenhum segredo, arquivo de cache ou log é baixado pelo comando.
+
+```sh
+python3 -B - <<'CACHE'
+import json, subprocess
+repo = "repos/caranguejo-mg/uaitatu/actions/caches?per_page=100"
+paginas = json.loads(subprocess.check_output(["gh", "api", "--paginate", "--slurp", repo]))
+itens = {c["id"]: c["size_in_bytes"] for p in paginas for c in p["actions_caches"]}
+if not paginas or any(p["total_count"] != len(itens) for p in paginas):
+    raise SystemExit("A lista mudou ou está incompleta. Repita a consulta mais tarde.")
+total = sum(itens.values())
+print(f"{len(itens)} entradas, {total} bytes, {total / 2**30:.2f} GiB")
+CACHE
+```
+
+1. Compare com [Actions → Caches](https://github.com/caranguejo-mg/uaitatu/actions/caches). A [consulta agregada](https://docs.github.com/en/rest/actions/cache#get-github-actions-cache-usage-for-a-repository) pode demorar a refletir alterações. Se os totais divergirem, aguarde a atualização e repita a listagem. Interrompa a estimativa se a paginação falhar ou se a lista mudar durante a consulta.
+2. Leia a [política de expiração e cobrança](../operacao/github-actions.md#o-que-fica-no-cache). Se houver crescimento, identifique mudanças de dependências e escopos novos. Confira que apenas envios à `main` com build exportam cache. Não multiplique o tamanho listado pelo número de execuções.
+3. Antes de voltar ao privado, confira com o titular as [configurações de cache do repositório](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#configuring-cache-settings-for-your-repository), se disponíveis. O objetivo é manter o limite incluído. Uma recusa de acesso deixa o limite personalizado sem confirmação. Não adicione forma de pagamento, eleve limites nem apague entradas para fazer a conferência.
+4. Se houver descarte frequente, examine primeiro os escopos e as camadas grandes. A perda de uma camada exige reconstrução. Use a [prova sem cache](#conferir-a-compilação-e-o-cache) para investigar uma falha real. Uma prova com falha interrompe a entrega. O procedimento de consulta não deixa recursos para apagar.
+
 ## Acompanhar o consumo
+
+Para calcular os cenários de quatro a sete minutos, use a [projeção para o plano privado](../operacao/github-actions.md#se-o-código-voltar-a-ser-privado). Compare os [tempos medidos](../../MANUTENCAO.md#medição-de-22122026) com o uso recente antes de assumir uma duração fixa.
 
 Na máquina local, com [GitHub CLI](https://cli.github.com/) autenticado e leitura de Actions, execute o comando abaixo.
 
@@ -111,4 +135,4 @@ O [relatório](../../scripts/consumo_actions.py) consulta a lista paginada de ex
 
 A estimativa inclui tempo público gratuito. Retenção, virada de mês e reexecuções de entregas antigas podem afetar a conta. O desempenho de uma [máquina privada](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) pode ser diferente. Consulte a [regra de cobrança](https://docs.github.com/en/billing/concepts/product-billing/github-actions) e o [arredondamento por trabalho](https://docs.github.com/en/billing/reference/actions-runner-pricing) antes de converter minutos em dinheiro.
 
-**Conferência da conta.** Com o titular, abra [Budgets and alerts](https://github.com/settings/billing/budgets). Verifique os alertas de franquia de 90% e 100%, o escopo que cobre o projeto e a interrupção de gastos extras do Actions em US$ 0. O bloqueio financeiro se aplica a excedentes pagos. Acompanhe separadamente os minutos do projeto. Não eleve o teto para executar um teste. Se o limite interromper a validação, execute as provas locais e registre a pendência remota até a renovação. Uma mudança de orçamento pode afetar outros projetos. Consulte as [instruções do GitHub](https://docs.github.com/en/billing/how-tos/set-up-budgets) antes de qualquer ajuste autorizado.
+**Conferência da conta.** Com o titular, abra [Budgets and alerts](https://github.com/settings/billing/budgets). Confira o crédito incluído que ainda está disponível, os alertas de franquia, o escopo do orçamento e se a opção de bloquear gastos adicionais está ativa com teto de US$ 0 para o Actions. Se não puder confirmar, registre a pendência. O script local não consulta nem configura esses controles. O bloqueio financeiro se aplica a excedentes pagos. Acompanhe separadamente os minutos do projeto. Não eleve o teto para executar um teste. Se o limite interromper a validação, execute as provas locais e registre a pendência remota até a renovação. Uma mudança de orçamento pode afetar outros projetos. Consulte as [instruções do GitHub](https://docs.github.com/en/billing/how-tos/set-up-budgets) antes de qualquer ajuste autorizado.

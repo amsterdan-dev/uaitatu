@@ -18,6 +18,21 @@ public sealed class PostgresState : IAsyncDisposable
         });
     }
 
+    public static PostgresState ForRailway(string? host, string? port, string? database, string? password)
+    {
+        if (host == null || !System.Text.RegularExpressions.Regex.IsMatch(host,
+                @"\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.railway\.internal\z") ||
+            !int.TryParse(port, out var number) || number is < 1 or > 65535 ||
+            string.IsNullOrWhiteSpace(database) || database.Length > 63 ||
+            string.IsNullOrWhiteSpace(password) || password.Length < 32)
+            throw new InvalidOperationException("Confira o banco privado e a senha da aplicação.");
+        return new PostgresState(new NpgsqlConnectionStringBuilder
+        {
+            Host = host, Port = number, Database = database, Username = "uaitatu_app",
+            SslMode = SslMode.Require, Password = password
+        });
+    }
+
     private PostgresState(NpgsqlConnectionStringBuilder settings)
     {
         settings.IncludeErrorDetail = false;
@@ -38,7 +53,12 @@ public sealed class PostgresState : IAsyncDisposable
         {
             await using var command = source.CreateCommand("""
                 SELECT count(*) FROM public.uaitatu_state_v1 WHERE name IN ('admissions','deliveries')
+                    AND current_user = 'uaitatu_app'
+                    AND has_table_privilege('public.uaitatu_state_v1', 'SELECT')
                     AND has_table_privilege('public.uaitatu_state_v1', 'UPDATE')
+                    AND NOT has_table_privilege('public.uaitatu_state_v1', 'INSERT, DELETE, TRUNCATE')
+                    AND NOT EXISTS (SELECT FROM pg_roles WHERE rolname=current_user
+                        AND (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls))
                 """);
             if ((long?)await command.ExecuteScalarAsync(ct) != 2) throw new InvalidDataException();
         }

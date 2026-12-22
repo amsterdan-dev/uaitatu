@@ -10,12 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as HealthRouteImport } from './routes/health'
 import { Route as ApiGithubEventsRouteImport } from './routes/api.github.events'
 import { Route as AuthGithubActionRouteImport } from './routes/auth.github.$action'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthRoute = HealthRouteImport.update({
+  id: '/health',
+  path: '/health',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiGithubEventsRoute = ApiGithubEventsRouteImport.update({
@@ -31,30 +37,35 @@ const AuthGithubActionRoute = AuthGithubActionRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/health': typeof HealthRoute
   '/api/github/events': typeof ApiGithubEventsRoute
   '/auth/github/$action': typeof AuthGithubActionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/health': typeof HealthRoute
   '/api/github/events': typeof ApiGithubEventsRoute
   '/auth/github/$action': typeof AuthGithubActionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/health': typeof HealthRoute
   '/api/github/events': typeof ApiGithubEventsRoute
   '/auth/github/$action': typeof AuthGithubActionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/github/events' | '/auth/github/$action'
+  fullPaths: '/' | '/health' | '/api/github/events' | '/auth/github/$action'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/github/events' | '/auth/github/$action'
-  id: '__root__' | '/' | '/api/github/events' | '/auth/github/$action'
+  to: '/' | '/health' | '/api/github/events' | '/auth/github/$action'
+  id:
+    '__root__' | '/' | '/health' | '/api/github/events' | '/auth/github/$action'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  HealthRoute: typeof HealthRoute
   ApiGithubEventsRoute: typeof ApiGithubEventsRoute
   AuthGithubActionRoute: typeof AuthGithubActionRoute
 }
@@ -66,6 +77,13 @@ declare module '@tanstack/solid-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/health': {
+      id: '/health'
+      path: '/health'
+      fullPath: '/health'
+      preLoaderRoute: typeof HealthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/github/events': {
@@ -87,6 +105,7 @@ declare module '@tanstack/solid-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  HealthRoute: HealthRoute,
   ApiGithubEventsRoute: ApiGithubEventsRoute,
   AuthGithubActionRoute: AuthGithubActionRoute,
 }

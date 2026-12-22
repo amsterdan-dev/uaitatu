@@ -1,6 +1,6 @@
 # Primeiro grupo do UaiTatu
 
-**Avaliação de 19/12/2026. Entrada pública pausada.** Mantemos zero novas liberações. A [Hostinger KVM 2](../../DECISOES.md#escolha-da-hostinger-kvm-2) é a hospedagem escolhida. A capacidade e o custo de operação ainda serão medidos e avaliados. A escolha não altera instalações, credenciais, repositórios do GitHub ou vagas existentes.
+**Atualização de 22/12/2026. Entrada pública pausada.** Mantemos zero novas liberações. O [Railway](../../DECISOES.md#escolha-do-railway) substituiu a [Hostinger KVM 2](../../DECISOES.md#escolha-da-hostinger-kvm-2) como destino. A [configuração](../../MANUTENCAO.md#prontidão-para-o-railway) passou na prova local. O [ensaio no provedor](../testes/railway.md#conferência-no-destino) aguarda autorização. A capacidade e o custo de operação ainda serão medidos e avaliados. A escolha não altera instalações, credenciais, repositórios do GitHub ou vagas existentes.
 
 ## Revisão dos oito critérios
 
@@ -59,7 +59,7 @@ Em 19/12/2026 a [medição local com acesso remoto](../../MANUTENCAO.md#hospedag
 
 ## Hospedagem examinada em 19/12/2026
 
-**Triagem histórica com teto zero.** As opções abaixo foram avaliadas antes da escolha da VPS. A [configuração atual](../testes/vps.md) usa o temporizador da API para consultar entregas com o navegador fechado. Confira o total contratado, a renovação, o domínio, o tráfego e as cópias externas. Meça o uso dos demais projetos caso compartilhem a máquina.
+**Triagem histórica com teto zero.** As opções abaixo foram avaliadas antes da escolha da VPS. A [configuração de referência da VPS](../testes/vps.md) usa o temporizador da API para consultar entregas com o navegador fechado. Confira o total contratado, a renovação, o domínio, o tráfego e as cópias externas. Meça o uso dos demais projetos caso compartilhem a máquina.
 
 | Opção | Evidência do fornecedor | Avaliação |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ Por [delegação](../../DECISOES.md#hospedagem-privada-para-medir-a-etapa-4), a 
 
 ## Saída do provedor
 
-A [direção do produto](../../DECISOES.md#escolha-da-hostinger-kvm-2) mantém a recuperação em outra máquina. O [roteiro de portabilidade](../testes/mudanca-servidor.md) já passou entre volumes locais com dados fictícios. Para a VPS, use a [restauração do PostgreSQL](../testes/vps.md#recuperar-em-outra-vps). Falta demonstrar a recuperação externa entre máquinas.
+A [direção do produto](../../DECISOES.md#escolha-do-railway) mantém a recuperação em outra máquina. O [roteiro de portabilidade](../testes/mudanca-servidor.md) já passou entre volumes locais com dados fictícios. Para o Railway, siga a [cópia e recuperação](../testes/railway.md#cópia-e-recuperação). Para a VPS, use a [restauração do PostgreSQL](../testes/vps.md#recuperar-em-outra-vps). Falta demonstrar a recuperação externa entre máquinas.
 
 ## Condições para voltar a avaliar vagas
 

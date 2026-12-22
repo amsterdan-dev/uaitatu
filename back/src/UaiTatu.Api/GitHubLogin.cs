@@ -19,18 +19,19 @@ internal sealed class GitHubLogin(Uri origin, string clientId, string secret)
     public static GitHubLogin? Read(IConfiguration config, string? repository, string? key)
     {
         var clientId = config["UAITATU_GITHUB_CLIENT_ID"]?.Trim();
-        var secretFile = config["UAITATU_GITHUB_CLIENT_SECRET_FILE"];
+        var railway = config["UAITATU_PROFILE"] == "railway";
+        var secretSource = config[railway ? "UAITATU_GITHUB_CLIENT_SECRET" : "UAITATU_GITHUB_CLIENT_SECRET_FILE"];
         var origin = config["UAITATU_ORIGIN"];
-        if (clientId is null && secretFile is null && origin is null) return null;
+        if (clientId is null && secretSource is null && origin is null) return null;
         if (!string.IsNullOrEmpty(repository) || !string.IsNullOrEmpty(key))
             throw new InvalidOperationException("O login individual exige uma demonstração separada do protótipo protegido.");
         if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri) ||
             uri.GetLeftPart(UriPartial.Authority) != origin || uri.UserInfo != "" ||
             !(uri.Scheme == "https" || uri.Scheme == "http" && uri.IsLoopback) ||
-            string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(secretFile))
+            string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(secretSource))
             throw new InvalidOperationException("Confira a origem do front e as credenciais de login do GitHub.");
         string secret;
-        try { secret = File.ReadAllText(secretFile).Trim(); }
+        try { secret = (railway ? secretSource : File.ReadAllText(secretSource)).Trim(); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             throw new InvalidOperationException("Confira a leitura do arquivo de segredo do login.");

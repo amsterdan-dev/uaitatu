@@ -28,4 +28,8 @@ COPY tests/browser/*.mjs ./
 USER pwuser
 CMD ["npm", "test"]
 
-FROM development AS default
+# Railway builds the last stage. Local Compose selects development explicitly.
+FROM release AS railway
+COPY railway.mjs ./
+ENV UAITATU_EVENTS=1
+CMD ["node","railway.mjs"]

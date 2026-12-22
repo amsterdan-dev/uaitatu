@@ -33,3 +33,5 @@ No [teste de regressão](../../scripts/test_comparar_interface.py), substitua me
 Na medição de 22/12/2026, o tempo do trabalho caiu de 365 para 207 segundos com cache preenchido. A diferença foi de 158 segundos. Divida 158 por 365 para obter 43,3%. Arredondando cada duração para cima, os sete minutos viram quatro. São três minutos equivalentes a menos naquela execução.
 
 Agora examine a [primeira gravação](https://github.com/caranguejo-mg/uaitatu/actions/runs/51103862190). Foram 395 segundos, que ainda arredondam para sete minutos. O navegador ficou mais rápido, mas guardar as camadas custou tempo. A [prova seguinte](https://github.com/caranguejo-mg/uaitatu/actions/runs/51105047230) leu o cache sem gravá-lo. Somar as duas dá onze minutos equivalentes. Duas execuções iguais à referência dariam catorze. Esse exercício explica a diferença entre o custo de preencher o cache e o de reutilizá-lo. Use os tempos observados na sua revisão para planejar o próximo mês.
+
+Na [aula 42](42-franquia-actions.md), inclua as execuções curtas na conta e descubra quantas suítes completas ainda cabem no mês.

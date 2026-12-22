@@ -34,6 +34,7 @@ Este registro explica o comportamento esperado do produto. Uma decisão orienta 
 - [Hospedagem e operação](#hospedagem-e-operação)
 - [Beta gratuito com limites de uso](#beta-gratuito-com-limites-de-uso)
 - [Orçamento de infraestrutura do beta](#orçamento-de-infraestrutura-do-beta)
+- [Escolha do Railway](#escolha-do-railway)
 - [Escolha da Hostinger KVM 2](#escolha-da-hostinger-kvm-2)
 - [Lista de espera do beta](#lista-de-espera-do-beta)
 - [Cache temporário dos cartões](#cache-temporário-dos-cartões)
@@ -1063,7 +1064,7 @@ Antes da abertura do beta, a equipe precisa [validar a capacidade disponível](M
 
 #### Hospedagem privada para medir a etapa 4
 
-A [decisão vigente](#escolha-da-hostinger-kvm-2) mantém o ensaio local e a portabilidade.
+A [decisão vigente](#escolha-do-railway) mantém o ensaio local e a portabilidade.
 
 **Substituída em parte** pelo [adiamento da implantação externa](#adiamento-da-implantação-externa). A prioridade de testar a Oracle agora deixou de valer. O laboratório local continua disponível.
 
@@ -1073,7 +1074,7 @@ Separar o [ensaio HTTPS sem credenciais reais](docs/testes/hospedagem.md) da lei
 
 #### Mudança de servidor do UaiTatu
 
-A [decisão vigente](#escolha-da-hostinger-kvm-2) mantém o ensaio local e a portabilidade.
+A [decisão vigente](#escolha-do-railway) mantém o ensaio local e a portabilidade.
 
 **Substituída em parte** pelo [adiamento da implantação externa](#adiamento-da-implantação-externa). A etapa de hospedagem gratuita deixou de ser necessária. A portabilidade permanece como requisito.
 
@@ -1091,11 +1092,23 @@ Não há implantação externa a migrar. Na retomada, reavaliar a VPS da Hosting
 
 #### Escolha da Hostinger KVM 2
 
+**Substituída em 22/12/2026** pela [escolha do Railway](#escolha-do-railway). Os ensaios de produção em Docker continuam úteis como provas locais.
+
 **Decisão do responsável em 19/12/2026.** Usar exclusivamente a VPS Hostinger KVM 2 para hospedar o UaiTatu. O responsável adotou esse plano como padrão para seus projetos. A escolha substitui o [adiamento](#adiamento-da-implantação-externa), a [prioridade da Oracle](#hospedagem-privada-para-medir-a-etapa-4) e a exigência de [custo máximo zero](#orçamento-de-infraestrutura-do-beta) na seleção. Mantemos a [portabilidade](#mudança-de-servidor-do-uaitatu) para conseguir recuperar o serviço em outra máquina. A contratação, a região e a data de publicação ainda não foram confirmadas.
 
 **Aplicação por delegação.** Preparar a [primeira instalação na VPS](docs/testes/vps.md#primeira-instalação-na-vps) com as duas imagens Linux de produção e o [Docker Compose](compose.vps.yaml). Só o Caddy publica portas. A API consulta entregas do GitHub com o navegador fechado. Os quadros continuam no GitHub. O PostgreSQL interno guarda a fila, os vínculos, o diário e as pausas por cota. Uma troca de processo pode exigir novo login, pois as sessões e os tokens ficam na memória. O desenvolvimento local continua independente.
 
 **Consequências.** Não há instalação externa a migrar. A escolha não autoriza contratar em nome do titular, publicar, transferir credenciais ou liberar vagas. Confirmar os custos, inclusive renovação e cópias externas. Uma máquina sozinha pode falhar. Antes de abrir o [primeiro grupo](docs/operacao/primeiro-grupo.md), medir a capacidade e testar a [restauração isolada](docs/testes/vps.md#recuperar-em-outra-vps) com a origem indisponível. A [prova local](MANUTENCAO.md#hospedagem-na-vps) não mede a capacidade contratada.
+
+#### Escolha do Railway
+
+**Decisão do responsável em 22/12/2026.** Adotar o Railway para hospedar o UaiTatu e deixar de administrar uma VPS. Esta escolha substitui a [Hostinger KVM 2](#escolha-da-hostinger-kvm-2). Mantemos a portabilidade dos dados, a separação dos repositórios e a recuperação independente do provedor.
+
+**Avaliação inicial.** A [revisão do código](MANUTENCAO.md#prontidão-para-o-railway) identificou dependências do Compose da VPS. A instalação de produção da VPS não chegou a ser publicada. Não há migração externa em curso. A escolha do destino não altera o orçamento do GitHub Actions, nem autoriza gastos, transferência de credenciais, publicação ou abertura do beta.
+
+**Implementação por delegação em 22/12/2026.** O responsável pediu a preparação e o envio do código sem implantação. Adotamos dois serviços Docker e um PostgreSQL dedicado. Só o front poderá receber tráfego público. Manteremos uma API ativa continuamente para o consumidor e as sessões em memória, com uma réplica até validar outro arranjo. A API usa variáveis protegidas, host privado, TLS e papel restrito no banco. A separação evita entregar as chaves ao front. Os dados do usuário continuam no GitHub. Após reiniciar a API, pode ser preciso entrar novamente.
+
+A [prova local e o roteiro de retorno](docs/testes/railway.md) preservam a alternativa em Docker. Uma cópia cifrada do estado operacional deve poder ser recuperada fora do provedor. Custos, domínio, transferência de credenciais, eventos reais e abertura de vagas continuam sujeitos à validação e autorização. O [Actions](docs/operacao/github-actions.md) continua dedicado à verificação.
 
 #### Alternativas de orçamento consideradas
 
@@ -1577,6 +1590,8 @@ O [fluxo de integração contínua](.github/workflows/verificar.yml) usa executo
 **Decidida pelo responsável em 22/12/2026.** Usar [`uaitatu`](https://github.com/caranguejo-mg/uaitatu) para alinhar o endereço do código ao nome do produto. A decisão substitui o nome técnico mantido na [publicação inicial](#código-público-e-laboratório-permanente). Preservar o ID do repositório e o histórico. Atualizar os [remotos dos clones e os links](MANUTENCAO.md#renomeação-do-repositório-para-uaitatu). Os nomes históricos, as preferências já gravadas e os repositórios de laboratório continuam válidos.
 
 ### Uso moderado do GitHub Actions
+
+[Guia de operação, economia e cenário privado](docs/operacao/github-actions.md) · [Medições](MANUTENCAO.md#tempo-da-suíte-completa) · [Exercício de planejamento](docs/curso/42-franquia-actions.md)
 
 **Decisão do responsável em 22/12/2026.** Preservar a cobertura dos testes, priorizar provas locais e selecionar os trabalhos remotos de acordo com as alterações. Agrupar envios e evitar repetições desnecessárias. A meta mensal de planejamento é de 250 minutos equivalentes para o aplicativo. Ela considera outros projetos e uma reserva caso o código volte a ser privado. Os limites financeiros e alertas da conta são independentes dessa meta.
 

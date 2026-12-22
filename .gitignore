@@ -3,6 +3,11 @@ node_modules/
 .tanstack/
 dist/
 .env
+*.env
+*.key
+*.dump
+*.p12
+*.pfx
 .env.*
 !.env.example
 .kanban-data/

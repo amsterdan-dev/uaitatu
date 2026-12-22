@@ -65,11 +65,12 @@ public sealed partial class GitHubLoginTests
         }
     }
 
-    private LinkApps TestApps()
+    private LinkApps TestApps(bool memory = false)
     {
         LinkApp App(string name)
         {
             using var rsa = RSA.Create(2048);
+            if (memory) return LinkApp.FromPem(name, rsa.ExportPkcs8PrivateKeyPem());
             var path = Path.Combine(temp.FullName, name + ".pem");
             File.WriteAllText(path, rsa.ExportPkcs8PrivateKeyPem());
             return new(name, path);
@@ -77,13 +78,15 @@ public sealed partial class GitHubLoginTests
         return new(App("data"), App("code"));
     }
 
-    [Fact]
-    public async Task LinkAppsLimitTokensToOneRepositoryAndOnlyCommitWithUser()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LinkAppsLimitTokensToOneRepositoryAndOnlyCommitWithUser(bool memory)
     {
         provider.Layout = "current";
         using var handler = new InstallationHandler(provider);
         using var http = new HttpClient(handler);
-        var apps = TestApps();
+        var apps = TestApps(memory);
         var links = new LinkGitHub(http, apps, TimeProvider.System);
         var code = await links.ResolveAsync(true, "equipe/backend", null, default);
         Assert.Equal(code, await links.ResolveAsync(true, null, code.Side, default));

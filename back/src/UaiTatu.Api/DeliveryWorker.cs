@@ -74,10 +74,12 @@ public sealed class DeliveryWorker(DeliveryStore deliveries, DeliveryHealth heal
 
     // Acknowledging a signed delivery cannot trigger a write. The worker independently reads GitHub's log.
     public static async Task<IResult> Ack(HttpRequest request, string file, CancellationToken ct)
+        => await Ack(request, System.Text.Encoding.UTF8.GetBytes((await File.ReadAllTextAsync(file, ct)).TrimEnd('\r','\n')), ct);
+
+    public static async Task<IResult> Ack(HttpRequest request, byte[] secret, CancellationToken ct)
     {
         using var bytes = new MemoryStream();
         await request.Body.CopyToAsync(bytes, ct);
-        var secret = System.Text.Encoding.UTF8.GetBytes((await File.ReadAllTextAsync(file, ct)).TrimEnd('\r','\n'));
         return Valid(secret, bytes.ToArray(), request.Headers["X-Hub-Signature-256"].ToString())
             ? Results.Accepted() : Results.Unauthorized();
     }

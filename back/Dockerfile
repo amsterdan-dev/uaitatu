@@ -29,4 +29,8 @@ CMD ["dotnet","UaiTatu.Api.dll"]
 FROM development AS audit
 RUN dotnet restore --locked-mode --force --no-http-cache
 
-FROM development AS default
+# The production entry point refuses to run without the private database and both Apps.
+FROM release AS railway
+ENV UAITATU_PROFILE=railway ASPNETCORE_ENVIRONMENT=Production TRAMA_SECURE_COOKIE=true \
+    Logging__LogLevel__Microsoft=Warning PORT=8080
+CMD ["dotnet","UaiTatu.Api.dll","--railway"]

@@ -1,5 +1,7 @@
 # UaiTatu na Hostinger KVM 2
 
+**Roteiro histórico.** O [Railway](../../DECISOES.md#escolha-do-railway) passou a ser o destino. A prova local continua válida para a configuração Docker. As instruções externas abaixo se aplicam apenas à VPS.
+
 [Decisão e limites](../../DECISOES.md#escolha-da-hostinger-kvm-2) · [resultado](../../MANUTENCAO.md#hospedagem-na-vps) · [aula 37](../curso/37-vps.md)
 
 Comece pela prova local. Para uma instalação nova, [prepare a máquina](#preparar-a-máquina) e siga a [primeira instalação](#primeira-instalação-na-vps). Se já existe um serviço com fila, vínculos ou entregas, preserve o estado e use a [recuperação](#recuperar-em-outra-vps). Para uma instalação antiga em arquivos, preserve [os dois arquivos juntos](mudanca-servidor.md). Não há conversão automática para o banco. Nunca use dados de desenvolvimento como estado inicial de produção.

@@ -13,7 +13,7 @@ public class DeploymentTests
         var builder = WebApplication.CreateBuilder();
         builder.Configuration["UAITATU_PROFILE"] = null;
         builder.Configuration["UAITATU_POSTGRES_FILE"] = null;
-        Assert.False(Deployment.ConfigureVps(builder));
+        Assert.False(Deployment.Configure(builder));
     }
 
     [Theory]
@@ -28,7 +28,7 @@ public class DeploymentTests
         builder.Configuration["UAITATU_PROFILE"] = profile;
         builder.Configuration["UAITATU_POSTGRES_FILE"] = file;
         builder.Configuration["UAITATU_ORIGIN"] = "http://localhost";
-        Assert.Throws<InvalidOperationException>(() => Deployment.ConfigureVps(builder));
+        Assert.Throws<InvalidOperationException>(() => Deployment.Configure(builder));
     }
 
     [Fact]
@@ -61,8 +61,11 @@ public sealed partial class GitHubLoginTests
     public async Task PostgresSerializesAdmissionsAndReplaysAfterLostCommit()
     {
         var secret = File.ReadAllText("/run/secrets/app_password").Trim();
-        await using var db = PostgresState.ForCompose(secret);
-        await using var other = PostgresState.ForCompose(secret);
+        PostgresState Connect() => Environment.GetEnvironmentVariable("UAITATU_TEST_RAILWAY") == "1"
+            ? PostgresState.ForRailway("postgres.railway.internal", "5432", "uaitatu", secret)
+            : PostgresState.ForCompose(secret);
+        await using var db = Connect();
+        await using var other = Connect();
         await db.CheckAsync(default);
         using var first = new AdmissionStore(temp.FullName, 1, db);
         using var second = new AdmissionStore(temp.FullName, 0, other);

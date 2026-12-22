@@ -36,11 +36,14 @@ public sealed class GitBundleBackup(string memoryDirectory = "/dev/shm") : IWork
             if (size <= 0) throw new InvalidDataException();
             if (size > limit) throw new WorkspaceException("O arquivo de backup excede 32 MiB. Use a cópia pelo Git.");
             await Git(mirror, null, ct, "bundle", "verify", "--quiet", archive);
+            // Avoid retaining three copies of the history on a small shared-memory mount.
+            var refs = await Git(mirror, null, ct, "show-ref");
+            Directory.Delete(mirror, true);
             // Read the archive as an independent repository before releasing any bytes.
             var restored = Path.Combine(work.FullName, "restored.git");
             await Git(work.FullName, null, ct, "clone", "--quiet", "--mirror", "--", archive, restored);
             await Git(restored, null, ct, "fsck", "--full", "--no-progress");
-            if (await Git(mirror, null, ct, "show-ref") != await Git(restored, null, ct, "show-ref") ||
+            if (refs != await Git(restored, null, ct, "show-ref") ||
                 await Git(restored, null, ct, "rev-parse", "--verify", "HEAD") != branch.Revision)
                 throw new InvalidDataException();
             return await File.ReadAllBytesAsync(archive, ct);

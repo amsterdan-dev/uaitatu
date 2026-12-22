@@ -25,9 +25,10 @@ CONTRATOS = {
     "back/src/UaiTatu.Infrastructure/WorkspaceFiles.cs",
 }
 INFRA = {"Dockerfile", ".dockerignore", "global.json", "Directory.Build.props",
-         "Directory.Packages.props", "UaiTatu.slnx"}
+         "Directory.Packages.props", "UaiTatu.slnx", "railway.json", "railway.mjs"}
 SELETOR = {"scripts/selecionar_ci.py", "scripts/test_selecionar_ci.py",
-           "scripts/test_publicacao_codigo.py"}
+           "scripts/test_publicacao_codigo.py", "scripts/test_railway.py",
+           "scripts/ensaio_publicacao.py", "front/src/routes/health.ts"}
 
 
 def por_arquivo(nome):

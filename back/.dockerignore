@@ -3,6 +3,14 @@
 **/TestResults
 **/.kanban-data
 **/.env*
+**/*.env
 **/*.pem
 .git
 **/*.bundle
+
+**/*.key
+**/*.pfx
+**/*.p12
+**/*.dump
+**/.git
+**/.ssh

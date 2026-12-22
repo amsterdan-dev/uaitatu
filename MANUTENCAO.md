@@ -54,6 +54,8 @@ Compare a revisão retornada com a [branch pública](https://github.com/carangue
 
 ### Uso seletivo do Actions
 
+O [guia de operação](docs/operacao/github-actions.md) reúne o fluxo, as otimizações, a comparação com o cenário privado e os cuidados com o cache. A [aula 42](docs/curso/42-franquia-actions.md) refaz as contas localmente.
+
 **Mudança de 22/12/2026.** A [decisão de uso moderado](DECISOES.md#uso-moderado-do-github-actions) substitui os dois trabalhos completos por **Verificar alterações**. A API confirmou que `main` não exigia as verificações antigas. Se houver proteção em outra instalação, atualize o nome exigido antes de migrar. A [aula 40](docs/curso/40-actions.md) explica a seleção e o [manual](docs/testes/actions.md) traz a matriz de testes, a recuperação e a consulta de minutos.
 
 O [workflow](.github/workflows/verificar.yml) usa um executor padrão Ubuntu, com limite de 30 minutos. As etapas de teste são sequenciais. O Bake prepara imagens em paralelo e o Chromium divide os cenários simulados em dois grupos no mesmo executor. O token temporário de leitura permite consultar o último envio aprovado à `main` antes de baixar o código. O checkout não persiste credenciais. O [seletor](scripts/selecionar_ci.py) compara as revisões com Git, soma os grupos e registra a decisão no resumo. O plano completo continua disponível manualmente e para tags `v*`. O cancelamento agrupa apenas execuções do mesmo evento e referência.
@@ -63,6 +65,10 @@ O [workflow](.github/workflows/verificar.yml) usa um executor padrão Ubuntu, co
 **Validação local.** Em 22/12/2026 passaram 149 testes Python, incluindo os [testes de seleção](scripts/test_selecionar_ci.py) e [medição](scripts/test_consumo_actions.py), e os cinco testes do plano de documentos em execução separada. O `actionlint` 1.7.9 validou o YAML. No Docker passaram 256 testes .NET, tipagem e compilação do front, 75 casos em Chromium e um caso com API e Git descartáveis. O Vite manteve o aviso de tamanho de pacote. Na prova local separada, passaram PostgreSQL, HTTPS, OAuth, webhook e restauração cifrada sem acesso à origem. O PR, a solicitação manual, as tags e o histórico indisponível foram simulados sem publicar branches ou versões.
 
 **Validação no GitHub.** A [execução completa em 22/12/2026](https://github.com/caranguejo-mg/uaitatu/actions/runs/51095784886) comparou 17 caminhos entre `219f4d5` e `7c6897d`. O trabalho único levou 365 segundos, equivalentes a sete minutos arredondados. Foram aprovados 149 testes Python, 256 .NET, 75 no Chromium com API simulada e um com API e Git locais, além da tipagem e do build. A etapa curta de documentação ficou marcada como ignorada porque a descoberta completa do Python já a inclui. A prova de PostgreSQL é separada. O ganho esperado vem principalmente de dispensar as etapas pesadas em mudanças menores. Para conferir o caso curto, localize no [histórico](https://github.com/caranguejo-mg/uaitatu/actions/workflows/verificar.yml) o envio seguinte com o registro dessa medição e compare o resumo.
+
+**Conferência em 22/12/2026 até a revisão `24231f7`.** O [estimador](scripts/consumo_actions.py) registrou nove execuções no mês, 47 de 250 minutos equivalentes e nenhum trabalho pendente. Os dois envios exclusivamente documentais depois da seleção levaram [oito](https://github.com/caranguejo-mg/uaitatu/actions/runs/51097527397) e [nove segundos](https://github.com/caranguejo-mg/uaitatu/actions/runs/51106797457). Os quatro trabalhos completos ou curtos após a primeira execução seletiva somaram 1 + 7 + 4 + 1 minutos. Com os 27 anteriores e os sete da primeira prova seletiva, chegam aos 47. A conta inclui a falha inicial do repositório atual. O resultado mede o histórico público, sem consultar a fatura.
+
+A [listagem paginada](docs/testes/actions.md#conferir-o-cache-sem-executar-o-workflow) confirmou 49 entradas com 1.739.185.808 bytes. O resumo agregado ainda mostrava cinco entradas na consulta. Usamos a soma dos itens, mantendo o resumo separado. Os limites personalizados de tamanho e retenção não puderam ser consultados pela API. Os valores do guia são os padrões publicados pelo GitHub. O orçamento da conta e o desempenho em repositório privado continuam sem validação. Nenhum limite ou alerta foi alterado.
 
 ### Tempo da suíte completa
 
@@ -94,6 +100,7 @@ Na [prova de reconstrução](docs/testes/actions.md#conferir-os-planos-locais), 
 
 | Assunto | Arquivos e responsabilidades |
 | --- | --- |
+| Railway | [Entrada do front](front/railway.mjs), [perfil da API](back/src/UaiTatu.Api/Deployment.cs), [banco](back/src/UaiTatu.Infrastructure/PostgresState.cs), [permissões](ops/railway-role.sql) e [ensaio local](scripts/ensaio_publicacao.py). Consulte as [provas de prontidão](#prontidão-para-o-railway). |
 | Cache individual | [Isolamento e prazo](back/src/UaiTatu.Infrastructure/WorkspaceReadCache.cs), [sessão](back/src/UaiTatu.Api/GitHubLogin.cs), [revalidação](back/src/UaiTatu.Infrastructure/IndividualRepository.cs) e [manual](docs/testes/leituras-repetidas.md). |
 | Capacidade | [Ensaio local](scripts/capacidade.py), [backup concorrente](back/tests/UaiTatu.Tests/CapacityTests.cs), [contagem e limites](back/tests/UaiTatu.Tests/GitHubCapacityTests.cs) e [avaliação do primeiro grupo](docs/operacao/primeiro-grupo.md). |
 | Eventos | [Referências](back/src/UaiTatu.Core/PullReferences.cs), [estados do PR](back/src/UaiTatu.Infrastructure/Delivery.cs), [consumidor](back/src/UaiTatu.Api/DeliveryWorker.cs), [diário](back/src/UaiTatu.Infrastructure/DeliveryStore.cs) e [operações no GitHub](back/src/UaiTatu.Infrastructure/AutomationGitHub.cs). |
@@ -539,7 +546,7 @@ O adaptador usa Git HTTPS com o token da pessoa em um cabeçalho restrito ao Git
 
 ## Validação da infraestrutura do beta
 
-A [decisão atual](DECISOES.md#escolha-da-hostinger-kvm-2) define a Hostinger KVM 2 como destino da implantação. Os ensaios em infraestrutura externa ainda estão pendentes. Ao avaliar uma opção de hospedagem, registre a data, as fontes dos limites vigentes e os resultados do teste.
+A [decisão atual](DECISOES.md#escolha-do-railway) define o Railway como destino da implantação. Veja a [avaliação de prontidão](#prontidão-para-o-railway). Os ensaios em infraestrutura externa ainda estão pendentes. Ao avaliar uma opção de hospedagem, registre a data, as fontes dos limites vigentes e os resultados do teste.
 
 1. Confira as franquias de processamento, tráfego e execução em segundo plano. Verifique o que ocorre ao atingir cada limite e confira os custos e o procedimento de interrupção com o titular antes de assumir despesas.
 2. Com dados fictícios, teste o acesso simultâneo aos quadros e o download de um backup. Feche o Notegit, crie uma branch no projeto vinculado e confirme que o servidor processou o evento sem depender da página aberta. Complete o [roteiro do primeiro beta](BETA.md#como-validar-o-primeiro-beta).
@@ -641,6 +648,24 @@ Impressão `dd0ad19db823b27ba330f618bf96dee2cd48064d4530e14e5e2bbf5d0df949c2`. P
 
 Impressão pelo [comando que inclui ops](#hospedagem-privada-e-cotas-reais) — `2e3ef41a1990fde5b435c06df41f6dcdc7a1b5648f3220172c9341dcb5bb3f67`. Passaram 245 testes .NET, 65 no Chromium e 124 em Python, incluindo os links internos, além da tipagem e do build do front.
 
+### Prontidão para o Railway
+
+**Preparação da etapa 4 em 22/12/2026.** [Decisão](DECISOES.md#escolha-do-railway) · [manual de operação, parada e recuperação](docs/testes/railway.md) · [aula 43](docs/curso/43-railway.md). A avaliação inicial encontrou Dockerfiles que terminavam em desenvolvimento, host `db` fixo, segredos em arquivos e HTTPS local via Caddy. Preparamos as imagens para o Railway e validamos o conjunto com dados fictícios em Docker. A implantação continua pendente. O [GitHub Actions](docs/operacao/github-actions.md) só verifica o código.
+
+| Parte | Como funciona e onde conferir |
+| --- | --- |
+| Front público | A [imagem](front/Dockerfile) executa [railway.mjs](front/railway.mjs) e o servidor Nitro de produção. Recusa endpoint público da API ou credenciais do banco e das Apps. A [rota de saúde](front/src/routes/health.ts) confirma a API em até três segundos. O domínio HTTPS deve apontar apenas para o front. |
+| API privada | A [imagem](back/Dockerfile) exige o perfil `railway`. [Deployment](back/src/UaiTatu.Api/Deployment.cs) valida ambiente, porta, origem, clientes e chaves distintas. As credenciais chegam por variáveis em memória. O [login](back/src/UaiTatu.Api/GitHubLogin.cs) usa o domínio público configurado para o callback. O [consumidor](back/src/UaiTatu.Api/DeliveryWorker.cs) continua ativo mesmo sem navegador. |
+| Estado operacional | [PostgresState](back/src/UaiTatu.Infrastructure/PostgresState.cs) restringe host e papel, exige TLS e verifica as duas linhas e permissões na partida e a cada consulta de saúde do Railway. Um banco dedicado preserva fila, vínculos e diário. Crie [as linhas](ops/estado.sql) uma única vez em banco novo ou restaure uma cópia. Prepare [o papel](ops/railway-role.sql) separadamente. Os quadros permanecem no GitHub. |
+| Configuração e recuperação | Configure as raízes `/back` e `/front` e os arquivos [da API](back/railway.json) e [do front](front/railway.json) pelos caminhos absolutos do repositório. Cada serviço usa uma réplica e `PORT`. O [repositório de chaves](back/src/UaiTatu.Api/MemoryKeyRepository.cs) mantém em memória também as chaves que o ASP.NET prepara na partida. A API perde as sessões no reinício. O [backup Git](back/src/UaiTatu.Infrastructure/GitBundleBackup.cs) descarta o espelho temporário após guardar as referências e verificar o arquivo, antes de restaurá-lo em `/dev/shm`. |
+| Compatibilidade | O [Compose local](compose.yaml) escolhe `development`. Os alvos `release` e o perfil `vps` preservam a [prova anterior](#hospedagem-na-vps) com arquivos de segredo. O contrato público dos dados permanece igual. |
+
+**Prova local.** Rode `python3 -B scripts/ensaio_publicacao.py --railway` seguindo o [manual](docs/testes/railway.md#prova-local-sem-conta). Conferimos os campos, tipos e limites dos dois arquivos de configuração com o [esquema oficial](https://railway.com/railway.schema.json). O [ensaio](scripts/ensaio_publicacao.py) passou com PostgreSQL 17 e conexões da API cifradas, concorrência, rollback, retomada depois de resposta perdida e pausa por cota. A [prova HTTP](scripts/prova_publicacao.mjs) conferiu portas alternativas, cabeçalhos, início do OAuth, retorno inválido e assinatura do webhook. A permissão indevida de exclusão fez a saúde pública passar de `200` para `503`. Retirá-la restaurou `200`. A cópia adulterada foi rejeitada e a íntegra restaurou os dois registros sem consultar a origem. As duas bases coincidiram no final. Repetimos o modo VPS com HTTPS do Caddy. Os testes de [configuração](scripts/test_railway.py) e [recusa de opções inválidas](back/tests/UaiTatu.Tests/RailwayTests.cs) complementam essa prova.
+
+**Regressão local em 22/12/2026.** Passaram 157 testes Python, 280 testes .NET, 75 cenários Chromium com API simulada e um com API e Git locais. O caso .NET que depende de PostgreSQL foi executado à parte nos dois perfis de publicação. Contando esse caso uma vez, são 514 testes. Passaram também a compilação de produção e a tipagem do front. Essas contagens são da prova local. As medições anteriores do GitHub Actions continuam vinculadas às revisões correspondentes.
+
+**Pendente no provedor.** Não houve implantação nem transferência de segredos. Verificar no ambiente autorizado domínio, TLS externo, registros da borda sem parâmetros OAuth, login e eventos reais com retomada sem duplicação, espaço temporário, [cópias independentes](docs/testes/railway.md#cópia-e-recuperação), custos, latência, cotas e capacidade. Manter `UAITATU_BETA_CAPACITY=0` até cumprir os [critérios do primeiro grupo](docs/operacao/primeiro-grupo.md).
+
 ### Hospedagem na VPS
 
 **Preparação da etapa 4 em 19/12/2026.** [Decisão](DECISOES.md#escolha-da-hostinger-kvm-2) · [manual de publicação, recuperação e retorno](docs/testes/vps.md) · [aula 37](docs/curso/37-vps.md). A preparação usa os alvos `release` de [back](back/Dockerfile) e [front](front/Dockerfile). A escolha dos serviços de apoio foi feita por delegação. O núcleo, o conteúdo dos repositórios de participantes e o [guia público](FORMATO.md) permanecem iguais.
@@ -660,7 +685,7 @@ O [adaptador Npgsql](back/src/UaiTatu.Infrastructure/PostgresState.cs) mantém o
 
 **Verificação da implantação exclusiva em VPS em 19/12/2026.** Impressão dos arquivos de implementação com `ops` — `167b52d62a272b811423ab44e7e14b00f5a86bc785c74968411a047f4a31134f`. Passaram 253 testes .NET e o caso PostgreSQL separado, 127 em Python, 71 no Chromium, TypeScript, build e imagens de produção. O ensaio conferiu os quatro serviços, as redes e os privilégios iniciais. A mesma prova HTTP passou antes e depois da restauração. O Vite avisou que o arquivo de rotas minificado passou de 500 kB. A rede padrão do Docker local estava sem faixas disponíveis. Os testes .NET usuais, a checagem de tipos e o build usaram as imagens geradas pelo Compose com `docker run --rm --network none`, sem remover redes de outros projetos.
 
-**Pendente.** O ensaio local não publica recursos externos. Na Hostinger KVM 2 faltam domínio e certificado público, privacidade dos registros, login completo, entrega e backup com as Apps, custos, concorrência, cotas e restauração entre máquinas. Manter a [entrada pausada](docs/operacao/primeiro-grupo.md).
+**Pendências históricas da VPS.** O ensaio local não publica recursos externos. Na Hostinger KVM 2 faltavam domínio e certificado público, privacidade dos registros, login completo, entrega e backup com as Apps, custos, concorrência, cotas e restauração entre máquinas. Manter a [entrada pausada](docs/operacao/primeiro-grupo.md).
 
 ### Limite de consultas do GitHub
 

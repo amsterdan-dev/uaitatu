@@ -1,9 +1,10 @@
 """Prova destrutiva apenas em um projeto novo e descartável, sem portas, conta ou rede externa."""
+import argparse
 import base64
-import re
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import subprocess
 import sys
@@ -17,7 +18,35 @@ def require(ok, detail):
         raise ValueError(detail)
 
 
-def trial(folder):
+def simulate_railway(services, folder):
+    services.pop("https")
+    db, api, front = (services[key] for key in ("db", "back", "front"))
+    db["volumes"] = [v for v in db["volumes"] if not v["target"].endswith("/20-iniciar.sh")]
+    db["secrets"] = [s for s in db["secrets"] if s["source"] != "app_password"]
+    db["networks"]["dados"] = {"aliases": ["postgres.railway.internal"]}
+    api["networks"]["aplicacao"] = {"aliases": ["api.railway.internal"]}
+    api.pop("secrets")
+    # Make unintended writes visible even when the production service has a writable filesystem.
+    api["read_only"] = False
+    api["environment"] = {
+        "PORT": "8391", "RAILWAY_PROJECT_ID": "ficticio", "UAITATU_ORIGIN": "https://uaitatu.example.invalid",
+        "UAITATU_BETA_CAPACITY": "0", "UAITATU_GITHUB_CLIENT_ID": "cliente-dados",
+        "UAITATU_CODE_CLIENT_ID": "cliente-projetos",
+        "UAITATU_GITHUB_CLIENT_SECRET": (folder / "GITHUB_CLIENT_SECRET").read_text(),
+        "UAITATU_DATA_PEM": (folder / "DATA_KEY").read_text(), "UAITATU_CODE_PEM": (folder / "CODE_KEY").read_text(),
+        "UAITATU_WEBHOOK_SECRET": (folder / "HOOK").read_text(),
+        "UAITATU_DB_HOST": "postgres.railway.internal", "UAITATU_DB_PORT": "5432",
+        "UAITATU_DB_NAME": "uaitatu", "UAITATU_DB_PASSWORD": (folder / "DB_PASSWORD").read_text(),
+    }
+    api["healthcheck"]["test"] = ["CMD", "curl", "-fsS", "http://127.0.0.1:8391/health"]
+    front["environment"] = {"PORT": "3491", "UAITATU_API_URL": "http://api.railway.internal:8391"}
+    api["shm_size"] = 64 * 1024 * 1024
+    front["healthcheck"]["test"] = [
+        "CMD", "node", "-e", "fetch('http://127.0.0.1:3491/health').then(r=>process.exit(r.ok?0:1))"]
+    services["tests"]["environment"]["UAITATU_TEST_RAILWAY"] = "1"
+
+
+def trial(folder, railway=False):
     project = "uaitatu-publicacao-" + secrets.token_hex(8)
     print("Projeto descartável", project, flush=True)
     env = {k: v for k, v in os.environ.items() if not k.startswith(("COMPOSE_", "UAITATU_"))}
@@ -69,6 +98,8 @@ def trial(folder):
         service["restart"] = "no"
     services["tests"] = {"image": project + "-tests", "networks": ["dados"], "secrets": ["app_password"],
                          "environment": {"UAITATU_TEST_DB": "isolated", "DOTNET_PROCESSOR_COUNT": "2"}}
+    if railway:
+        simulate_railway(services, folder)
     file = folder / "compose.json"
     file.write_text(json.dumps(cfg))
 
@@ -80,12 +111,16 @@ def trial(folder):
                        "-v", "ON_ERROR_STOP=1", "-Atc", query, step="PostgreSQL").strip()
 
     def probe():
-        compose("up", "--wait", "--wait-timeout", "100", "https", step="iniciar VPS")
+        compose("up", "--wait", "--wait-timeout", "100", "front" if railway else "https", step="iniciar serviços")
         script = (ROOT / "scripts/prova_publicacao.mjs").read_bytes()
-        ca = compose("exec", "-T", "https", "cat", "/data/caddy/pki/authorities/local/root.crt")
-        script = script.replace(b"CERT_FICTICIO", base64.b64encode(ca))
-        compose("exec", "-T", "front", "node", "--input-type=module", "-",
-                data=script.replace(b"SEGREDO_FICTICIO", marker.encode()), step="HTTP VPS")
+        if not railway:
+            ca = compose("exec", "-T", "https", "cat", "/data/caddy/pki/authorities/local/root.crt")
+            script = script.replace(b"CERT_FICTICIO", base64.b64encode(ca))
+        compose("exec", "-T", "front", "node", "--input-type=module", "-", *(["--railway"] if railway else []),
+                data=script.replace(b"SEGREDO_FICTICIO", marker.encode()).replace(b"CODIGO_FICTICIO", marker.encode()),
+                step="HTTP local")
+        compose("exec", "-T", "back", "sh", "-ec", 'test ! -e "$HOME/.aspnet/DataProtection-Keys"',
+                step="chaves de sessão somente em memória")
 
     reviewed = json.loads(compose("config", "--format", "json"))
     require(all(n["internal"] and not n.get("external") for n in reviewed["networks"].values())
@@ -96,9 +131,30 @@ def trial(folder):
         for tag, context, target in (("tests", "back", "development"), ("back", "back", "release"),
                                      ("front", "front", "release")):
             image = project + "-" + tag
-            run("docker", "build", "--target", target, "-t", image, context, step="build " + tag)
+            options = [] if railway and tag != "tests" else ["--target", target]
+            run("docker", "build", *options, "-t", image, context, step="build " + tag)
             images.append(image)
+        if railway:
+            for option, expected in (("UAITATU_API_URL=https://outro.invalid", b"endere"),
+                                     ("PORT=0", b"PORT"), ("PGPASSWORD=ficticio", b"credenciais")):
+                result = subprocess.run(
+                    ["docker", "run", "--rm", "--network", "none", "-e", "UAITATU_API_URL=http://api.railway.internal:8391",
+                     "-e", option, project + "-front"], env=env, capture_output=True, timeout=15)
+                require(result.returncode != 0 and expected in result.stderr, "Configuração indevida do front aceita.")
         compose("up", "--wait", "--wait-timeout", "100", "db", step="iniciar banco")
+        if railway:
+            run("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+                "-subj", "/CN=postgres.railway.internal", "-keyout", folder / "server.key", "-out", folder / "server.crt")
+            for name in ("server.key", "server.crt"):
+                compose("exec", "-T", "--user", "postgres", "db", "sh", "-c",
+                        f'umask 077; cat > "$PGDATA/{name}"', data=(folder / name).read_bytes())
+            sql("ALTER SYSTEM SET ssl='on'")
+            sql("SELECT pg_reload_conf()")
+            compose("exec", "-T", "db", "psql", "-X", "-U", "postgres", "-d", "uaitatu", "-v", "ON_ERROR_STOP=1",
+                    data=(ROOT / "ops/railway-role.sql").read_bytes() +
+                    b"\\password uaitatu_app\n" + ((folder / "DB_PASSWORD").read_bytes() + b"\n") * 2,
+                    step="papel do Railway")
+            require(sql("SHOW ssl") == b"on", "TLS inativo.")
         require(sql("""SELECT name FROM public.uaitatu_state_v1
                     WHERE status='starting' AND checked_at IS NULL AND retry_at IS NULL
                       AND consecutive_limits=0 AND has_table_privilege('uaitatu_app','public.uaitatu_state_v1','SELECT')
@@ -110,8 +166,19 @@ def trial(folder):
         require(b"Passed!" in passed and b"Skipped:     0" in passed, "Integração não executada.")
         print("Concorrência, rollback, retomada e pausa por cota conferidos", flush=True)
         probe()
-        print("HTTPS, OAuth, API e webhook da VPS conferidos", flush=True)
-        compose("stop", "https", "front", "back")
+        if railway:
+            require(sql("SELECT bool_and(ssl) FROM pg_stat_ssl JOIN pg_stat_activity USING(pid) "
+                        "WHERE usename='uaitatu_app'") == b"t", "Conexão sem TLS.")
+            sql("GRANT DELETE ON public.uaitatu_state_v1 TO uaitatu_app")
+            compose("exec", "-T", "front", "node", "-e",
+                    "fetch('http://127.0.0.1:3491/health').then(async r=>process.exit("
+                    "r.status===503 && !(await r.text()) ? 0 : 1))", step="permissão indevida")
+            sql("REVOKE DELETE ON public.uaitatu_state_v1 FROM uaitatu_app")
+            probe()
+            print("Railway simulado, TLS no banco, permissões, portas, OAuth e webhook conferidos", flush=True)
+        else:
+            print("HTTPS, OAuth, API e webhook da VPS conferidos", flush=True)
+        compose("stop", "front", "back", *([] if railway else ["https"]))
         digest = "SELECT name,encode(sha256(body),'hex'),status,checked_at,retry_at,consecutive_limits FROM public.uaitatu_state_v1 ORDER BY name"
         before = sql(digest)
         require(len(before.splitlines()) == 2 and sql("SELECT status FROM public.uaitatu_state_v1 WHERE name='deliveries'") == b"limited",
@@ -145,7 +212,7 @@ def trial(folder):
         sql("ALTER DATABASE origem ALLOW_CONNECTIONS true", "postgres")
         require(before == sql(digest) == sql(digest, "origem"), "Dados divergentes.")
         require(marker.encode() not in compose("logs", "--no-color"), "Marcador nos registros.")
-        print("Restauração cifrada sem acesso à origem, HTTPS na VPS e origem intacta confirmados.")
+        print("Restauração cifrada sem acesso à origem, serviços ativos e origem intacta confirmados.")
     finally:
         compose("down", "--volumes", "--timeout", "5")
         if images:
@@ -153,9 +220,12 @@ def trial(folder):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--railway", action="store_true", help="Simular as imagens padrão e a rede privada do Railway")
+    args = parser.parse_args()
     try:
         with tempfile.TemporaryDirectory(prefix="uaitatu-publicacao-") as tmp:
-            trial(Path(tmp))
+            trial(Path(tmp), args.railway)
     except (OSError, subprocess.SubprocessError):
         sys.exit("Confira o Docker e os recursos descartáveis do projeto indicado.")
     except ValueError as error:

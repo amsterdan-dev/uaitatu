@@ -46,7 +46,7 @@ python3 -B -m unittest discover -s scripts -p 'test_consumo_actions.py'
 
 ## Como saber se economizamos
 
-Na [primeira execução seletiva](https://github.com/caranguejo-mg/uaitatu/actions/runs/51095784886), a alteração do próprio workflow exigiu a suíte completa. Os 365 segundos equivalem a sete minutos de máquina pelo arredondamento. A etapa rápida de documentos foi pulada porque os 149 casos Python já a incluem. Localize o envio seguinte com o registro da medição. Se aparecerem apenas os cinco testes leves, explique por que os testes de interface continuam disponíveis.
+Na [primeira execução seletiva](https://github.com/caranguejo-mg/uaitatu/actions/runs/51095784886), a alteração do próprio workflow exigiu a suíte completa. Os 365 segundos equivalem a sete minutos de máquina pelo arredondamento. A etapa rápida de documentos foi pulada porque os 149 casos Python já a incluem. Abra o [envio seguinte com o registro da medição](https://github.com/caranguejo-mg/uaitatu/actions/runs/51097527397). Ele levou oito segundos. Explique por que os cinco testes leves rodaram e os de interface continuam disponíveis para as mudanças que precisam deles.
 
 Compare o histórico anterior com uma execução recente seguindo o [manual de consumo](../testes/actions.md#acompanhar-o-consumo). O relatório local estima tempo de máquinas inclusive em projetos públicos. A franquia de uso privado é compartilhada na conta. Diferencie tempo de espera, minutos de máquina e valor efetivamente cobrado antes de tomar uma decisão.
 

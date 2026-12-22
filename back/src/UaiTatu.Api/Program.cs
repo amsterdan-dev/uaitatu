@@ -9,9 +9,11 @@ using UaiTatu.Api;
 using UaiTatu.Core;
 using UaiTatu.Infrastructure;
 
-var builder = WebApplication.CreateBuilder(args);
+var railwayEntry = args is ["--railway"];
+var builder = WebApplication.CreateBuilder(railwayEntry ? Array.Empty<string>() : args);
 var config = builder.Configuration;
-var isVps = Deployment.ConfigureVps(builder);
+var hosted = Deployment.Configure(builder, railwayEntry);
+var railway = config["UAITATU_PROFILE"] == "railway";
 var github = config["TRAMA_GITHUB_REPO"]?.Trim();
 var key = config["TRAMA_ACCESS_KEY"]?.Trim();
 var login = GitHubLogin.Read(config, github, key);
@@ -35,17 +37,20 @@ if (string.IsNullOrEmpty(github))
     {
         storage.AddSingleton<LoginDemo>();
         if (config["UAITATU_CODE_CLIENT_ID"] is { Length: > 0 } code &&
-            config["UAITATU_DATA_KEY"] is { Length: > 0 } dataFile &&
-            config["UAITATU_CODE_KEY"] is { Length: > 0 } codeFile)
+            config[railway ? "UAITATU_DATA_PEM" : "UAITATU_DATA_KEY"] is { Length: > 0 } dataKey &&
+            config[railway ? "UAITATU_CODE_PEM" : "UAITATU_CODE_KEY"] is { Length: > 0 } codeKey)
         {
-            var apps = new LinkApps(new(config["UAITATU_GITHUB_CLIENT_ID"]!.Trim(), dataFile), new(code.Trim(), codeFile));
+            LinkApp Credentials(string id, string keySource) =>
+                railway ? LinkApp.FromPem(id, keySource) : new(id, keySource);
+            var apps = new LinkApps(Credentials(config["UAITATU_GITHUB_CLIENT_ID"]!.Trim(), dataKey),
+                Credentials(code.Trim(), codeKey));
             storage.AddSingleton<LinkGitHub>(sp =>
             {
                 var oauth = sp.GetRequiredService<IOptionsMonitor<OAuthOptions>>().Get(GitHubLogin.Scheme);
                 return new LinkGitHub(oauth.Backchannel, apps, TimeProvider.System, config["UAITATU_ORIGIN"]);
             });
             storage.AddSingleton<ILinkGitHub>(sp => sp.GetRequiredService<LinkGitHub>());
-            if (config["UAITATU_WEBHOOK_SECRET_FILE"] is { Length: > 0 })
+            if (railway || config["UAITATU_WEBHOOK_SECRET_FILE"] is { Length: > 0 })
             {
                 storage.AddSingleton(sp => new DeliveryStore(Path.Combine(localDirectory, "beta"),
                     sp.GetRequiredService<AdmissionStore>(), sp.GetRequiredService<LinkGitHub>(), sp.GetService<PostgresState>()));
@@ -89,13 +94,15 @@ if (args is ["migrate", ..])
     return await MigrationCommand.RunAsync(host.Services.GetRequiredService<Migration>(), args);
 }
 
-storage.AddDataProtection().UseEphemeralDataProtectionProvider();
+storage.AddDataProtection()
+    .UseEphemeralDataProtectionProvider()
+    .AddKeyManagementOptions(options => options.XmlRepository = new MemoryKeyRepository());
 var auth = storage.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
     options.Cookie.Name = "uaitatu.session";
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Strict;
-    options.Cookie.SecurePolicy = config.GetValue<bool>("TRAMA_SECURE_COOKIE") ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
+    options.Cookie.SecurePolicy = railway || config.GetValue<bool>("TRAMA_SECURE_COOKIE") ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
     options.ExpireTimeSpan = TimeSpan.FromHours(12);
     options.SlidingExpiration = false;
     options.Events.OnRedirectToLogin = context =>
@@ -116,7 +123,7 @@ storage.AddRateLimiter(o =>
 storage.AddHealthChecks();
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 256 * 1024);
 var app = builder.Build();
-if (isVps)
+if (hosted)
     await app.Services.GetRequiredService<PostgresState>().CheckAsync(app.Lifetime.ApplicationStopping);
 app.Use(async (ctx, next) =>
 {
@@ -146,14 +153,23 @@ app.UseRateLimiter();
 login?.Map(app);
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapHealthChecks("/health");
-if (config["UAITATU_WEBHOOK_SECRET_FILE"] is { Length: > 0 } secretFile)
+if (railway)
+    app.MapGet("/health", async (PostgresState db, CancellationToken ct) =>
+    {
+        await db.CheckAsync(ct);
+        return Results.Text("ok");
+    });
+else
+    app.MapHealthChecks("/health");
+if (config[railway ? "UAITATU_WEBHOOK_SECRET" : "UAITATU_WEBHOOK_SECRET_FILE"] is { Length: > 0 } hookSource)
 {
-    var hookSecret = (await File.ReadAllTextAsync(secretFile)).TrimEnd('\r','\n');
+    var hookSecret = (railway ? hookSource : await File.ReadAllTextAsync(hookSource)).TrimEnd('\r','\n');
     if (Encoding.UTF8.GetByteCount(hookSecret) < 32 || string.IsNullOrWhiteSpace(hookSecret))
         throw new InvalidOperationException("Configure um segredo de webhook forte.");
     if (app.Services.GetService<DeliveryStore>() == null) throw new InvalidOperationException("Configure as duas Apps.");
-    app.MapPost("/api/github/events", (HttpRequest request, CancellationToken ct) => DeliveryWorker.Ack(request, secretFile, ct));
+    var secret = Encoding.UTF8.GetBytes(hookSecret);
+    app.MapPost("/api/github/events", (HttpRequest request, CancellationToken ct) =>
+        railway ? DeliveryWorker.Ack(request, secret, ct) : DeliveryWorker.Ack(request, hookSource, ct));
 }
 app.MapWorkspaceApi(string.IsNullOrEmpty(key) ? null : SHA256.HashData(Encoding.UTF8.GetBytes(key)), login != null);
 await app.RunAsync();

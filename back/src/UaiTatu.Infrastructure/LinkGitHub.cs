@@ -9,7 +9,16 @@ using UaiTatu.Core;
 
 namespace UaiTatu.Infrastructure;
 
-public sealed record LinkApp(string Client, string KeyFile);
+public sealed class LinkApp(string client, string keyFile)
+{
+    private readonly string key = keyFile;
+    private bool InMemory { get; init; }
+    public string Client { get; } = client;
+    public static LinkApp FromPem(string client, string pem) => new(client, pem) { InMemory = true };
+    internal bool SharesKey(LinkApp other) => key == other.key;
+    internal Task<string> ReadKeyAsync(CancellationToken ct) =>
+        InMemory ? Task.FromResult(key) : File.ReadAllTextAsync(key, ct);
+}
 public sealed record LinkApps(LinkApp Data, LinkApp Code);
 public sealed record LinkRepo(LinkSide Side, string Account, string Name,
     [property: System.Text.Json.Serialization.JsonIgnore] string Token, bool Archived)
@@ -40,7 +49,7 @@ public sealed partial class LinkGitHub(HttpClient client, LinkApps apps, TimePro
     private static async Task<string> Sign(LinkApp app, DateTimeOffset now, CancellationToken ct)
     {
         using var rsa = RSA.Create();
-        rsa.ImportFromPem(await File.ReadAllTextAsync(app.KeyFile, ct));
+        rsa.ImportFromPem(await app.ReadKeyAsync(ct));
         var key = new RsaSecurityKey(rsa) { CryptoProviderFactory = new CryptoProviderFactory { CacheSignatureProviders = false } };
         var jwt = new JwtSecurityToken(issuer: app.Client, expires: now.AddMinutes(8).UtcDateTime,
             signingCredentials: new SigningCredentials(key, SecurityAlgorithms.RsaSha256), claims: [
@@ -78,7 +87,7 @@ public sealed partial class LinkGitHub(HttpClient client, LinkApps apps, TimePro
 
     public async Task<LinkRepo> ResolveAsync(bool project, string? fullName, LinkSide? known, CancellationToken ct)
     {
-        if (apps.Code.Client == apps.Data.Client || apps.Data.KeyFile == apps.Code.KeyFile ||
+        if (apps.Code.Client == apps.Data.Client || apps.Data.SharesKey(apps.Code) ||
             known == null && !ValidName(fullName)) throw new InvalidDataException();
         var app = project ? apps.Code : apps.Data;
         var jwt = await Sign(app, clock.GetUtcNow(), ct);
