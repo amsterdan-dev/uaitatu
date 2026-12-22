@@ -62,6 +62,8 @@ O [workflow](.github/workflows/verificar.yml) usa um executor padrão Ubuntu, co
 
 **Validação local.** Em 22/12/2026 passaram 149 testes Python, incluindo os [testes de seleção](scripts/test_selecionar_ci.py) e [medição](scripts/test_consumo_actions.py), e os cinco testes do plano de documentos em execução separada. O `actionlint` 1.7.9 validou o YAML. No Docker passaram 256 testes .NET, tipagem e compilação do front, 75 casos em Chromium e um caso com API e Git descartáveis. O Vite manteve o aviso de tamanho de pacote. Na prova local separada, passaram PostgreSQL, HTTPS, OAuth, webhook e restauração cifrada sem acesso à origem. O PR, a solicitação manual, as tags e o histórico indisponível foram simulados sem publicar branches ou versões.
 
+**Validação no GitHub.** A [execução completa em 22/12/2026](https://github.com/caranguejo-mg/uaitatu/actions/runs/51095784886) comparou 17 caminhos entre `219f4d5` e `7c6897d`. O trabalho único levou 365 segundos, equivalentes a sete minutos arredondados. Foram aprovados 149 testes Python, 256 .NET, 75 no Chromium com API simulada e um com API e Git locais, além da tipagem e do build. A etapa curta de documentação ficou marcada como ignorada porque a descoberta completa do Python já a inclui. A prova de PostgreSQL é separada. O ganho esperado vem principalmente de dispensar as etapas pesadas em mudanças menores. Para conferir o caso curto, localize no [histórico](https://github.com/caranguejo-mg/uaitatu/actions/workflows/verificar.yml) o envio seguinte com o registro dessa medição e compare o resumo.
+
 ## Onde procurar no código
 
 | Assunto | Arquivos e responsabilidades |
