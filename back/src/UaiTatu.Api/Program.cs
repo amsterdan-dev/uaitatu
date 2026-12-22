@@ -11,12 +11,7 @@ using UaiTatu.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
-var profile = Deployment.Configure(builder);
-if (profile == "cloud-poll")
-{
-    await Deployment.RunSchedulerAsync(builder);
-    return 0;
-}
+var isVps = Deployment.ConfigureVps(builder);
 var github = config["TRAMA_GITHUB_REPO"]?.Trim();
 var key = config["TRAMA_ACCESS_KEY"]?.Trim();
 var login = GitHubLogin.Read(config, github, key);
@@ -55,12 +50,12 @@ if (string.IsNullOrEmpty(github))
                 storage.AddSingleton(sp => new DeliveryStore(Path.Combine(localDirectory, "beta"),
                     sp.GetRequiredService<AdmissionStore>(), sp.GetRequiredService<LinkGitHub>(), sp.GetService<PostgresState>()));
                 storage.AddSingleton<DeliveryHealth>();
-                if (profile != "cloud-web") storage.AddHostedService<DeliveryWorker>();
+                storage.AddHostedService<DeliveryWorker>();
             }
         }
         storage.AddSingleton(TimeProvider.System);
         storage.AddSingleton<WorkspaceReadCache>();
-        storage.AddSingleton<IWorkspaceBackup>(_ => new GitBundleBackup(profile == "cloud-web" ? "/ram" : "/dev/shm"));
+        storage.AddSingleton<IWorkspaceBackup>(_ => new GitBundleBackup());
         storage.AddSingleton(_ => new BackupSlot());
         var capacity = config.GetValue<int>("UAITATU_BETA_CAPACITY");
         if (capacity < 0) throw new InvalidOperationException("Confira o limite de vagas.");
@@ -121,7 +116,7 @@ storage.AddRateLimiter(o =>
 storage.AddHealthChecks();
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 256 * 1024);
 var app = builder.Build();
-if (profile != null)
+if (isVps)
     await app.Services.GetRequiredService<PostgresState>().CheckAsync(app.Lifetime.ApplicationStopping);
 app.Use(async (ctx, next) =>
 {

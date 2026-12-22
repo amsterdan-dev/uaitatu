@@ -63,6 +63,16 @@ class EscritaOrganizacao(TestCase):
                 patch.object(prova.git, "texto", side_effect=lambda _, sha: self.textos[sha]), redirect_stdout(StringIO()):
             prova.executar(self.args)
 
+    def test_quadro_configuravel(self):
+        colunas = ("a-fazer", "em-andamento", "concluido")
+        for tree in self.trees.values():
+            for coluna in set(prova.COLUNAS) - set(colunas):
+                tree.pop(prova.RAIZ + coluna + "/.gitkeep", None)
+        self.textos["manifesto"] = 'id: "entregas"\nname: "Entregas"\ncolumns:\n' + "".join(
+            f'- id: "{c}"\n' for c in colunas)
+        for etapa in prova.ETAPAS:
+            self.etapa(etapa)
+
     def test_quadro_com_aguardando_merge(self):
         for tree in self.trees.values():
             if prova.RAIZ + "quadro.md" in tree:

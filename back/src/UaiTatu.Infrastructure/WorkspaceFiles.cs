@@ -84,7 +84,9 @@ public sealed class WorkspaceFiles : IWorkspaceCodec
                 !map.Children.TryGetValue("columns", out var node) || node is not YamlSequenceNode sequence ||
                 sequence.Children.Count == 0) throw Invalid();
             board = board with { Name = Rules.Name(Field(map, "name")), Color = Rules.Color(Field(map, "color")),
-                Description = doc.Body.Trim() };
+                Description = doc.Body.Trim(), Features = map.Children.ContainsKey("uaitatuFeatures")
+                    ? JsonSerializer.Deserialize<BoardFeatures>(Field(map, "uaitatuFeatures"), Json)?.Validate() ?? throw Invalid()
+                    : BoardFeatures.Original };
             foreach (var item in sequence)
             {
                 if (item is not YamlMappingNode col) throw Invalid();
@@ -122,7 +124,7 @@ public sealed class WorkspaceFiles : IWorkspaceCodec
             var cardId = Rules.Id(parts[3][..^3]);
             if (!seen.Add(cardId)) throw new WorkspaceException("Identificador de cartão repetido no quadro.");
             var card = ReadCard(content, cardId, column.Cards.Count);
-            column.Cards.Add(card with { Reference = index?.Lookup(id, cardId) });
+            column.Cards.Add(card with { Reference = card.Table == null ? index?.Lookup(id, cardId) : null });
         }
         if (board.Columns.Count is < 1 or > 30) throw Invalid();
         foreach (var column in board.Columns)
@@ -139,7 +141,9 @@ public sealed class WorkspaceFiles : IWorkspaceCodec
                 !int.TryParse(Field(map, "order"), NumberStyles.None, CultureInfo.InvariantCulture, out order))
                 throw Invalid();
             return Rules.Validate(new(id, order, Field(map,"title"), doc.Body.Trim(), Field(map, "tag"),
-                Field(map, "assignee"), Field(map, "priority"), Field(map, "due")));
+                Field(map, "assignee"), Field(map, "priority"), Field(map, "due"), Table:
+                map.Children.ContainsKey("uaitatuTable")
+                    ? JsonSerializer.Deserialize<CardTable>(Field(map, "uaitatuTable"), Json) ?? throw Invalid() : null));
         }
         var lines = content.Trim().Split('\n', 2);
         var heading = lines[0].StartsWith("# ", StringComparison.Ordinal);
@@ -178,7 +182,7 @@ public sealed class WorkspaceFiles : IWorkspaceCodec
             else if (previous.TryGetValue(flowPath, out var unchanged)) Keep(flowPath, unchanged);
             var path = root + "quadro.md";
             var manifest = previous.GetValueOrDefault(path);
-            var changed = prior is null || prior.Name != board.Name || prior.Color != board.Color ||
+            var changed = prior is null || prior.Features != board.Features || prior.Name != board.Name || prior.Color != board.Color ||
                 prior.Description != board.Description || !prior.Columns.Select(c => (c.Id,c.Name,c.Color))
                     .SequenceEqual(board.Columns.Select(c => (c.Id,c.Name,c.Color)));
             if (changed) Keep(path, WriteBoard(board, manifest));
@@ -197,7 +201,9 @@ public sealed class WorkspaceFiles : IWorkspaceCodec
                 {
                     var before = originals?.GetValueOrDefault(card.Id);
                     var source = before?.Card is null ? workspace.Restored.GetValueOrDefault($"{board.Id}/{card.Id}") : previous[root + before.Value.Column + "/" + card.Id + ".md"];
-                    Keep(folder + card.Id + ".md", before?.Card == card ? source! : WriteCard(card, source));
+                    var same = before?.Card is { } priorCard && (priorCard with { Table = card.Table }) == card &&
+                        (priorCard.Table == card.Table || priorCard.Table?.SameValues(card.Table) == true);
+                    Keep(folder + card.Id + ".md", same ? source! : WriteCard(card, source));
                 }
             }
         }
@@ -212,6 +218,8 @@ public sealed class WorkspaceFiles : IWorkspaceCodec
         Set(map, "id", board.Id);
         Set(map, "name", board.Name);
         Set(map, "color", board.Color);
+        if (board.Features != BoardFeatures.Original || map.Children.ContainsKey("uaitatuFeatures"))
+            map.Children["uaitatuFeatures"] = new YamlScalarNode(JsonSerializer.Serialize(board.Features, Json)) { Style = ScalarStyle.Literal };
         map.Children.TryGetValue("columns", out var existing);
         var prior = (existing as YamlSequenceNode)?
             .Cast<YamlMappingNode>().ToDictionary(m => Field(m, "id"));
@@ -239,6 +247,8 @@ public sealed class WorkspaceFiles : IWorkspaceCodec
         Set(map, "tag", card.Tag);
         Set(map, "due", card.Due);
         Set(map, "priority", card.Priority);
+        if (card.Table != null)
+            map.Children["uaitatuTable"] = new YamlScalarNode(JsonSerializer.Serialize(card.Table, Json)) { Style = ScalarStyle.Literal };
         return Render(map, card.Description, doc?.Body);
     }
 }

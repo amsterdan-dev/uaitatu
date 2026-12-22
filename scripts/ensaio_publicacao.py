@@ -9,8 +9,6 @@ import subprocess
 import sys
 import tempfile
 
-from cloud_run import servicos
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -44,11 +42,6 @@ def trial(folder):
         else:
             path.write_text(marker if name == "HOOK" else secrets.token_hex(32))
         env["UAITATU_" + name + "_FILE"] = str(path)
-    run("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
-        "-subj", "/CN=db", "-addext", "subjectAltName=DNS:db",
-        "-out", folder / "db.crt", "-keyout", folder / "db.key")
-    (folder / "postgres").write_text("Host=db;Database=uaitatu;Username=uaitatu_app;SSL Mode=VerifyFull;"
-                                     "Root Certificate=/tls/db.crt;Password=" + (folder / "DB_PASSWORD").read_text())
     # Segredos exclusivamente fictícios em diretório temporário privado.
     for file in folder.iterdir():
         file.chmod(0o644)
@@ -59,7 +52,13 @@ def trial(folder):
     require(all(not s.get("ports") for k, s in services.items() if k != "https"), "Exposição inesperada.")
     require(all(v["name"] == project + "_" + k and not v.get("external") and not v.get("driver_opts")
                 for k, v in cfg["volumes"].items()), "Volume externo.")
-    services["https"].pop("ports")
+    require({int(p["published"]) for p in services["https"].pop("ports")} == {80, 443},
+            "Portas diferentes das reservadas ao Caddy.")
+    require(cfg["networks"]["dados"]["internal"] and set(services["db"]["networks"]) == {"dados"}
+            and set(services["back"]["networks"]) == {"dados", "aplicacao"}
+            and all(set(services[k]["networks"]) == {"aplicacao"} and not services[k].get("secrets")
+                    for k in ("front", "https")), "Isolamento do banco ou dos segredos incorreto.")
+    require(services["back"]["environment"]["UAITATU_PROFILE"] == "vps", "Perfil inesperado.")
     for network in cfg["networks"].values():
         network["internal"] = True
     # Redes sem gateway do host, em blocos de documentação. Não consumir pools de outros projetos.
@@ -68,40 +67,6 @@ def trial(folder):
             driver_opts={"com.docker.network.bridge.gateway_mode_ipv4": "isolated"})
     for service in services.values():
         service["restart"] = "no"
-    services["db"]["volumes"].extend([f"{folder / n}:/tls/{n}:ro" for n in ("db.crt", "db.key")])
-    services["db"]["entrypoint"] = ["sh", "-ec", """
-        cp /tls/db.key /tmp/server.key
-        chmod 600 /tmp/server.key
-        chown postgres /tmp/server.key
-        exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/tls/db.crt -c ssl_key_file=/tmp/server.key
-    """]
-    manifests = servicos(**json.loads((ROOT / "ops/cloud-run.example.json").read_text()))
-    files = {"postgres": "postgres", "oauth": "GITHUB_CLIENT_SECRET", "hook": "HOOK",
-             "data-key": "DATA_KEY", "code-key": "CODE_KEY"}
-    for name, service in manifests.items():
-        site = name == "uaitatu"
-        spec = service["spec"]["template"]["spec"]
-        api = spec["containers"][-1]
-        variables = {item["name"]: item["value"] for item in api["env"]}
-        variables["K_SERVICE"] = name
-        mounts = [f"{folder / 'db.crt'}:/tls/db.crt:ro"]
-        for item in api["volumeMounts"]:
-            if item["name"] in files:
-                mounts.append(f"{folder / files[item['name']]}:{item['mountPath']}/value:ro")
-        port = api["startupProbe"]["httpGet"]["port"]
-        services["api" if site else "poll"] = {
-            "image": project + "-back", "networks": ["dados"], "environment": variables,
-            "volumes": mounts, "tmpfs": ["/ram:size=128m,mode=1777"], "depends_on": {"db": {"condition": "service_healthy"}},
-            "healthcheck": {"test": ["CMD", "curl", "-fsS", f"http://127.0.0.1:{port}/health"],
-                            "interval": "3s", "retries": 20}}
-        if site:
-            variables = {item["name"]: item["value"] for item in spec["containers"][0]["env"]}
-            variables["PORT"] = str(spec["containers"][0]["ports"][0]["containerPort"])
-            services["site"] = {"image": project + "-front", "network_mode": "service:api", "environment": variables,
-                                "depends_on": {"api": {"condition": "service_healthy"}},
-                                "healthcheck": {"test": ["CMD", "node", "-e",
-                                    "fetch('http://127.0.0.1:8080/').then(r=>process.exit(r.ok?0:1))"],
-                                    "interval": "3s", "retries": 20}}
     services["tests"] = {"image": project + "-tests", "networks": ["dados"], "secrets": ["app_password"],
                          "environment": {"UAITATU_TEST_DB": "isolated", "DOTNET_PROCESSOR_COUNT": "2"}}
     file = folder / "compose.json"
@@ -114,13 +79,13 @@ def trial(folder):
         return compose("exec", "-T", "db", "psql", "-U", "postgres", "-d", db,
                        "-v", "ON_ERROR_STOP=1", "-Atc", query, step="PostgreSQL").strip()
 
-    def probe(target, origin):
+    def probe():
+        compose("up", "--wait", "--wait-timeout", "100", "https", step="iniciar VPS")
         script = (ROOT / "scripts/prova_publicacao.mjs").read_bytes()
-        if target == "front":
-            ca = compose("exec", "-T", "https", "cat", "/data/caddy/pki/authorities/local/root.crt")
-            script = script.replace(b"CERT_FICTICIO", base64.b64encode(ca))
-        compose("exec", "-T", target, "node", "--input-type=module", "-", origin,
-                data=script.replace(b"SEGREDO_FICTICIO", marker.encode()), step="HTTP " + target)
+        ca = compose("exec", "-T", "https", "cat", "/data/caddy/pki/authorities/local/root.crt")
+        script = script.replace(b"CERT_FICTICIO", base64.b64encode(ca))
+        compose("exec", "-T", "front", "node", "--input-type=module", "-",
+                data=script.replace(b"SEGREDO_FICTICIO", marker.encode()), step="HTTP VPS")
 
     reviewed = json.loads(compose("config", "--format", "json"))
     require(all(n["internal"] and not n.get("external") for n in reviewed["networks"].values())
@@ -134,15 +99,19 @@ def trial(folder):
             run("docker", "build", "--target", target, "-t", image, context, step="build " + tag)
             images.append(image)
         compose("up", "--wait", "--wait-timeout", "100", "db", step="iniciar banco")
-        print("PostgreSQL pronto", flush=True)
+        require(sql("""SELECT name FROM public.uaitatu_state_v1
+                    WHERE status='starting' AND checked_at IS NULL AND retry_at IS NULL
+                      AND consecutive_limits=0 AND has_table_privilege('uaitatu_app','public.uaitatu_state_v1','SELECT')
+                      AND has_table_privilege('uaitatu_app','public.uaitatu_state_v1','UPDATE')
+                    ORDER BY name""") == b"admissions\ndeliveries", "Inicialização do banco incorreta.")
+        print("PostgreSQL inicializado com cadastro e diário", flush=True)
         passed = compose("run", "--rm", "--no-deps", "tests", "dotnet", "test", "--no-restore", "-m:1",
                          "--filter", "FullyQualifiedName~PostgresSerializes", step="integração .NET")
         require(b"Passed!" in passed and b"Skipped:     0" in passed, "Integração não executada.")
         print("Concorrência, rollback, retomada e pausa por cota conferidos", flush=True)
-        compose("up", "--wait", "--wait-timeout", "100", "site", "poll", step="iniciar serviços de nuvem")
-        probe("site", "https://uaitatu-123456789012.us-central1.run.app")
-        print("Site, API lateral, OAuth, webhook e serviço separado conferidos", flush=True)
-        compose("stop", "site", "api", "poll")
+        probe()
+        print("HTTPS, OAuth, API e webhook da VPS conferidos", flush=True)
+        compose("stop", "https", "front", "back")
         digest = "SELECT name,encode(sha256(body),'hex'),status,checked_at,retry_at,consecutive_limits FROM public.uaitatu_state_v1 ORDER BY name"
         before = sql(digest)
         require(len(before.splitlines()) == 2 and sql("SELECT status FROM public.uaitatu_state_v1 WHERE name='deliveries'") == b"limited",
@@ -172,8 +141,7 @@ def trial(folder):
                 "--no-acl", "-d", "uaitatu", data=archive)
         sql("GRANT SELECT, UPDATE ON public.uaitatu_state_v1 TO uaitatu_app")
         require(before == sql(digest), "Restauração divergente.")
-        compose("up", "--wait", "--wait-timeout", "100", "https", step="iniciar VPS")
-        probe("front", "https://localhost")
+        probe()
         sql("ALTER DATABASE origem ALLOW_CONNECTIONS true", "postgres")
         require(before == sql(digest) == sql(digest, "origem"), "Dados divergentes.")
         require(marker.encode() not in compose("logs", "--no-color"), "Marcador nos registros.")

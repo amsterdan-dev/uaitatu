@@ -37,7 +37,7 @@ Duas referências complementam os livros. [Michael Nygard](https://cognitect.com
 
 ## Decisão
 
-Manter os originais em Markdown no Git do aplicativo. Separar os textos por necessidade do leitor, com links relativos. A [regra de publicação](../../DECISOES.md#código-privado-e-documentação-pública-dos-dados) continua independente de onde editamos os originais.
+Manter os originais em Markdown no Git do aplicativo. Separar os textos por necessidade do leitor, com links relativos. A [regra de publicação](../../DECISOES.md#código-público-e-laboratório-permanente) continua independente de onde editamos os originais.
 
 | Necessidade | Exemplo no projeto | Critério de qualidade |
 | --- | --- | --- |

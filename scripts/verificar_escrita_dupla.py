@@ -18,12 +18,12 @@ DESCRICAO = "Ensaio de escrita em dupla."
 
 
 def base(repo, arquivos):
-    marcadores = {RAIZ + coluna + "/.gitkeep" for coluna in colunas_padrao(arquivos)}
+    marcadores = {RAIZ + coluna + "/.gitkeep" for coluna in colunas_padrao(arquivos, dupla=True)}
     quadro = {INDICE, RAIZ + "quadro.md"} | marcadores
     exigir(quadro <= arquivos.keys() and len(arquivos) == len(quadro) + 1,
            "Esperado o laboratório da aula 16 com um único cartão.")
     estrutura = {p: arquivos[p] for p in quadro}
-    conferir_quadro(repo, arquivos, estrutura)
+    conferir_quadro(repo, arquivos, estrutura, dupla=True)
     nome, blob = git.conferir_arquivo(estrutura, arquivos, RAIZ + "concluido/")
     return conferir_fin1(repo, arquivos, nome, blob)
 

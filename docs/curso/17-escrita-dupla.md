@@ -1,5 +1,7 @@
 # Aula 17 — Quem moveu o cartão de outra pessoa?
 
+**Reprodução atual.** Com a [aula 38](38-quadros.md), um quadro novo começa com três colunas e mantém a numeração no Git mesmo que a referência esteja oculta na tela. Para a primeira escrita, use o [manual da organização](../testes/escrita-organizacao.md). Para a escrita com duas pessoas, prepare antes a coluna de revisão conforme o [manual em dupla](../testes/escrita-dupla.md). Os resultados históricos abaixo usam a configuração da época.
+
 **Desafio.** Bia cria FIN-2. Ana move o cartão e cria FIN-3. Bia retira o acesso de Ana e move FIN-3. Se o quadro final estiver correto, como provar quem fez cada operação e se FIN-1 permaneceu intacto durante todo o ensaio?
 
 Parta do laboratório fictício da [aula 16](16-escrita-organizacao.md) e da separação entre sessão e permissão da [aula 8](08-revogacao.md). Use a implementação de 18/12/2026, Docker Compose e Python 3.9+. A prática abaixo funciona sem contas reais.

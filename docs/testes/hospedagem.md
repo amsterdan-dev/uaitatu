@@ -1,6 +1,6 @@
 # Hospedagem privada e cotas do GitHub
 
-O [manual do Cloud Run](cloud-run.md) cobre o destino atual. Este roteiro conserva as medições locais e a investigação histórica da Oracle.
+O [manual da VPS](vps.md) cobre o destino atual. Este roteiro conserva as medições locais e a investigação histórica da Oracle.
 
 Etapa 4, 19/12/2026. [Resultados e pendências](../../MANUTENCAO.md#hospedagem-privada-e-cotas-reais) · [aula 35](../curso/35-hospedagem.md) · [critérios de liberação](../operacao/primeiro-grupo.md).
 

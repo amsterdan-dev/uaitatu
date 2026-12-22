@@ -4,13 +4,15 @@ O UaiTatu é um projeto independente de gestão de tarefas com ASP.NET Core 10, 
 
 Este [monorepo](docs/decisoes/0002-monorepo-dotnet.md) reúne a [API em C#](back/) e a [interface em TypeScript](front/). O código da aplicação e os dados dos usuários ficam em repositórios distintos. Alguns documentos históricos ainda usam o [nome anterior, Notegit](DECISOES.md#escolha-do-nome-do-produto).
 
+**Código público e testes privados.** A [integração contínua](.github/workflows/verificar.yml) verifica a aplicação em [GitHub Actions](https://github.com/caranguejo-mg/notegit/actions/workflows/verificar.yml) com exemplos fictícios. Os repositórios privados de laboratório ficam fora da suíte automática. Consulte o [manual de publicação e laboratório](docs/testes/publicacao-codigo.md) e a [aula 39](docs/curso/39-publicacao-codigo.md). A visibilidade do código não abre o beta nem altera a visibilidade de nenhum workspace.
+
 **Em desenvolvimento.** A [primeira etapa do beta foi validada localmente](MANUTENCAO.md#recuperação-do-workspace-numerado). Os [testes da etapa 2](BETA.md#ordem-de-implementação) verificaram o [login, a ativação e o Kanban individual](#login-individual-com-github) em desenvolvimento. Uma instância abre um repositório local ou do GitHub. A demonstração tem três quadros, dez cartões numerados e histórico local. O protótipo com chave compartilhada continua disponível em instância separada. Consulte o [andamento do beta](BETA.md#ordem-de-implementação).
 
 A etapa 3 já tem [migração real e vínculo aprovado por duas contas](MANUTENCAO.md#duas-administrações-e-migração-real). O [webhook temporário de repositório](MANUTENCAO.md#entregas-reais-no-laboratório-público) recebeu `ping` e `push` do GitHub. O [ensaio da GitHub App](MANUTENCAO.md#automações-reais-de-branch-pr-e-merge) confirmou a movimentação de cartões desde a criação da branch até o merge de um PR real. A [prova com duas contas](MANUTENCAO.md#revisões-reais-com-duas-contas) confirmou pedidos de alterações, aprovação e fechamento sem merge. A [revogação durante a revisão](MANUTENCAO.md#revogação-durante-o-processamento-de-uma-revisão) impediu o movimento do cartão mesmo com a alteração já preparada. Na [recuperação de um merge](docs/curso/31-recuperacao-merge.md), o consumidor retomou a entrega sem duplicar a gravação e preservou o cartão movido durante a falha. A [reversão de código](docs/curso/32-reversao.md) manteve duas tarefas concluídas até a reabertura manual de uma delas. Na etapa 4, a [revisão dos oito critérios](docs/operacao/primeiro-grupo.md) separa o que já foi comprovado do que ainda depende de hospedagem. É possível [ensaiar a fila](docs/testes/ensaio-local.md) e [medir a capacidade em Docker](docs/testes/capacidade.md). O webhook da App e as vagas públicas continuam desligados.
 
-A [prova privada de hospedagem](docs/testes/hospedagem.md) testa HTTPS e persistência sem conta. Com uma sessão real, [medimos o Kanban e as cotas](MANUTENCAO.md#hospedagem-privada-e-cotas-reais). A primeira hospedagem prevista é o [Google Cloud Run](DECISOES.md#cloud-run-e-futura-vps). A aplicação continua local, com a entrada do beta pausada.
+A [prova privada de hospedagem](docs/testes/hospedagem.md) testa HTTPS e persistência sem conta. Com uma sessão real, [medimos o Kanban e as cotas](MANUTENCAO.md#hospedagem-privada-e-cotas-reais). A VPS escolhida é a [Hostinger KVM 2](DECISOES.md#escolha-da-hostinger-kvm-2). A aplicação continua local, com a entrada do beta pausada.
 
-Para preparar a publicação e a futura VPS da Hostinger, siga o [manual de implantação e retorno](docs/testes/cloud-run.md) e a [aula 37](docs/curso/37-cloud-run.md). As duas plataformas usam as mesmas imagens e PostgreSQL para o estado do servidor. O Compose de desenvolvimento continua sem banco externo. O [gerador](scripts/cloud_run.py) produz manifestos locais. O [Compose da VPS](compose.vps.yaml) é independente e publica portas quando iniciado.
+Para a [primeira instalação na VPS](docs/testes/vps.md#primeira-instalação-na-vps), use o [Compose da VPS](compose.vps.yaml). Ele publica portas quando iniciado. A [aula 37](docs/curso/37-vps.md) explica o que persiste no PostgreSQL. O Compose de desenvolvimento continua sem banco externo.
 
 Para [mudar de servidor](docs/testes/mudanca-servidor.md), preserve também a fila, os vínculos e o diário das automações. A [aula 36](docs/curso/36-mudanca-servidor.md) simula a troca durante um merge, sem conta de nuvem.
 
@@ -49,11 +51,19 @@ O [Compose padrão](compose.yaml) usa um volume próprio em `/data/repo.git`. El
 
 ### Usar a interface
 
-No Kanban, use **Nova coluna** no cabeçalho do quadro. Escolha nome e cor e confirme em **Criar coluna**. Depois de salvar, o quadro mostra a nova etapa. Para criar um cartão nela ou em qualquer outra, use **Adicionar tarefa** na coluna desejada. A criação de colunas também fica em **Ações do quadro**, inclusive em Lista e Prazos. O limite é de 30 colunas por quadro. A busca, os filtros e as visualizações ajudam a localizar o mesmo cartão. É possível mover uma tarefa em **Detalhes**, sem arrastar.
+Em **Quadros → Novo quadro**, escolha nome e cor. A descrição é opcional. Todo quadro novo começa com **A fazer**, **Em andamento** e **Concluído**. Use os três pontos ao lado do título para abrir **Ações do quadro**.
 
-O botão de sol ou lua alterna os temas. A primeira visita acompanha o sistema. Para reduzir as animações, marque **Reduzir movimento neste navegador** em **Repositório e acesso**. A preferência do sistema por menos movimento continua valendo. O tatu é decorativo. Confira o aviso de gravação e o histórico para verificar a posição salva. Veja a [aula 14](docs/curso/14-interface.md).
+- **Configurar quadro** permite combinar tarefas e tabelas, mostrar ou ocultar descrição, responsável, prioridade, prazo e etiqueta das tarefas e ativar totais e fluxo avançado. A configuração vale para todos. Desativar um tipo bloqueia novas criações desse tipo. Os cartões existentes continuam disponíveis e os valores ocultos ficam guardados no Git.
+- **Copiar quadro** repete a organização e as regras no mesmo workspace. Marque **Incluir cartões ativos** para levar também tarefas e tabelas com novas identidades. As tarefas encerradas, as dependências e o histórico de automações ficam na origem.
+- Para organizar despesas, renomeie uma coluna para **Janeiro**, habilite tabelas e escolha **Adicionar tabela**. Dê o título **Mercado**, mantenha **Item** e acrescente **Valor** pelo botão **Adicionar campo**. Escolha **Reais (R$)** antes de preencher. Com **Somar valores**, a tabela e a coluna mostram o total. Use **Adicionar linha** para cada compra. Veja a [aula 38](docs/curso/38-quadros.md).
+
+No Kanban, use **Nova coluna** no cabeçalho do quadro. Escolha nome e cor e confirme em **Criar coluna**. Depois de salvar, o quadro mostra a nova etapa. Para criar um cartão, use a ação correspondente na coluna desejada. A criação de colunas também fica em **Ações do quadro**, inclusive em Lista e Prazos. O limite é de 30 colunas por quadro. Se alguma ficar fora da tela, use **Colunas** para ir direto a ela. Também é possível deslizar na horizontal ou usar as setas com foco em **Quadro Kanban**. A busca, os filtros e as visualizações ajudam a localizar o mesmo cartão. É possível mover uma tarefa em **Detalhes**, sem arrastar.
+
+O botão de sol ou lua alterna os temas. A primeira visita acompanha o sistema. Para reduzir as animações, marque **Reduzir movimento neste navegador** em **Repositório e acesso**. A preferência do sistema por menos movimento continua valendo. No Kanban, o tatu sai da serra, caminha pelas bordas dos cartões e alterna o sentido dos saltos entre as colunas. A opção de reduzir movimento também interrompe esse passeio. Confira o aviso de gravação e o histórico para verificar a posição salva. Veja a [aula 14](docs/curso/14-interface.md).
 
 ### Verificar a entrega
+
+Envios à `main` e pull requests destinados a ela executam **Verificar UaiTatu**. Também é possível executar pela aba **Actions**. A primeira parte confere os guias, os verificadores Python, o .NET e o front. A segunda testa o Chromium com API simulada e com a API real em Git local descartável. O fluxo dispensa credenciais das Apps e não publica o serviço. O [ensaio de PostgreSQL](docs/testes/vps.md#prova-local) continua separado.
 
 Após `docker compose build`, os comandos abaixo independem de servidor em execução. Refaça o build das imagens após mudar os arquivos se estiver sem `--watch`. Os testes usam dados temporários e respostas simuladas do GitHub.
 
@@ -71,7 +81,9 @@ docker compose -p uaitatu-ui -f compose.ui.yaml run --rm --no-deps ui
 python3 -B -m unittest discover -s scripts -p 'test_*.py'
 ```
 
-Para conferir a publicação, execute também `python3 -B scripts/ensaio_publicacao.py` em Linux com Docker Compose v2 e OpenSSL. Ele inclui o teste .NET de PostgreSQL marcado como ignorado na execução comum, serve HTTPS em rede interna e restaura uma cópia fictícia em banco novo. Confira os [pré-requisitos](docs/testes/cloud-run.md#prova-local).
+Para conferir uma criação, cópia e edição pelo navegador com a API e o Git locais, use o [ensaio de quadros](docs/testes/quadros.md). Ele usa um segundo arquivo Compose e descarta os dados ao remover os contêineres de teste.
+
+Para conferir a publicação, execute também `python3 -B scripts/ensaio_publicacao.py` em Linux com Docker Compose v2 e OpenSSL. Ele inclui o teste .NET de PostgreSQL marcado como ignorado na execução comum, serve HTTPS em rede interna e restaura uma cópia fictícia em banco novo. Confira os [pré-requisitos](docs/testes/vps.md#prova-local).
 
 Os [ensaios sem HTTPS](docs/testes/ensaio-local.md) exercitam as imagens compiladas com limites de recursos e a [entrada do webhook em loopback](docs/testes/ensaio-local.md#entrada-do-webhook-em-loopback). Para testar somente o recebimento, use `python3 -B scripts/ensaio_ingresso.py`. Ele usa chaves fictícias, reserva a porta local 3082 e remove apenas seu ambiente descartável.
 
@@ -184,7 +196,7 @@ A [etapa 3](BETA.md#ordem-de-implementação) começou com a validação local d
 
 ## Automações e encerramento
 
-- Em **Ações do quadro → Automações e proteções**, escolha destinos por etapa ou evento, permissão de encerramento automático e quais colunas protegem movimentos ou encerramentos. Os quadros novos incluem **Aguardando merge**. Escolha um destino equivalente em quadros antigos.
+- Em **Ações do quadro → Automações e proteções**, escolha destinos por etapa ou evento, permissão de encerramento automático e quais colunas protegem movimentos ou encerramentos. Nos quadros novos, ative primeiro **Fluxo avançado de tarefas** em **Configurar quadro**. Crie **Em revisão** e **Aguardando merge** ou escolha colunas equivalentes para esses eventos.
 - Em uma tarefa numerada, consulte **Dependências** ou **Encerrar tarefa** nos detalhes. A opção **Encerradas** aparece quando há tarefas encerradas. Reabrir recupera o Markdown do Git com a mesma referência. Um aviso de merge pode ser dispensado ou resolvido por encerramento manual.
 - Na revisão do vínculo ativo pelo lado do workspace, a administração pode selecionar branches de destino exatas. Deixar a lista vazia usa apenas a branch padrão. A alteração vale para merges futuros.
 - No Kanban individual, quem edita um cartão existente pode habilitar **Guardar rascunhos neste navegador**. A cópia local fica desligada por padrão. Evite ativá-la em perfis compartilhados. O botão **Conferir rascunho** consulta o acesso novamente. Recuperar preserva a escolha de gravar depois.

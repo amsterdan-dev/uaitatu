@@ -26,6 +26,23 @@ export const taskFile = cardFields.omit({ description: true }).extend({
   order: z.number().int().nonnegative(),
 })
 
+const features = z.object({
+  tasks: z.boolean(), tables: z.boolean(), description: z.boolean(), assignee: z.boolean(),
+  priority: z.boolean(), due: z.boolean(), tag: z.boolean(), advanced: z.boolean(), totals: z.boolean(),
+}).refine(value => value.tasks || value.tables)
+export type BoardFeatures = z.infer<typeof features>
+export function featuresOf(board?: Board): BoardFeatures {
+  return board?.features ?? { tasks: true, tables: false, description: true, assignee: true,
+    priority: true, due: true, tag: true, advanced: true, totals: true }
+}
+const table = z.object({
+  fields: z.array(z.object({
+    name: z.string().trim().min(1).max(40), type: z.enum(['text', 'number', 'date', 'money', 'check']), sum: z.boolean(),
+  })).min(1).max(8),
+  rows: z.array(z.array(z.string().max(240)).max(8)).max(100),
+})
+export type CardTable = z.infer<typeof table>
+
 const boardFields = boardFile.pick({ name: true, color: true }).extend({
   description: z.string().max(1000),
 })
@@ -50,6 +67,8 @@ export const command = z.discriminatedUnion('type', [
   task.extend({ type: z.literal('card.ignore') }),
   task.extend({ type: z.literal('card.close'), reason: z.string(), original: z.string().optional() }),
   z.object({ type: z.literal('card.reopen'), board: id, card: id, destination: id }),
+  z.object({ type: z.literal('board.configure'), board: id, features }),
+  z.object({ type: z.literal('board.copy'), board: id, name, includeCards: z.boolean() }),
   boardFields.extend({ type: z.literal('board.create') }),
   boardFields.extend({ type: z.literal('board.edit'), board: id }),
   z.object({ type: z.literal('board.delete'), board: id }),
@@ -58,8 +77,8 @@ export const command = z.discriminatedUnion('type', [
   z.object({ type: z.literal('column.shift'), board: id, column: id, delta: z.union([z.literal(-1), z.literal(1)]) }),
   z.object({ type: z.literal('column.move'), board: id, column: id, before: id.optional() }),
   z.object({ type: z.literal('column.delete'), board: id, column: id }),
-  cardFields.extend({ type: z.literal('card.create'), requestId: z.uuid(), board: id, column: id }),
-  cardFields.extend({ type: z.literal('card.edit'), board: id, column: id, card: id, destination: id }),
+  cardFields.extend({ table: table.optional(), type: z.literal('card.create'), requestId: z.uuid(), board: id, column: id }),
+  cardFields.extend({ table: table.optional(), type: z.literal('card.edit'), board: id, column: id, card: id, destination: id }),
   z.object({ type: z.literal('card.delete'), board: id, column: id, card: id }),
   z.object({ type: z.literal('card.move'), board: id, column: id, card: id, destination: id, before: id.optional() }),
 ])
@@ -67,7 +86,7 @@ export const mutation = z.object({ revision: z.string().regex(/^[a-f0-9]{40}$/),
 export type Command = z.infer<typeof command>
 export type Color = typeof colors[number]
 export type Draft = z.infer<typeof cardFields>
-export type Card = z.infer<typeof taskFile> & { description: string; reference?: string | null }
+export type Card = z.infer<typeof taskFile> & { description: string; reference?: string | null; table?: CardTable | null }
 export type Column = z.infer<typeof columnFile> & { cards: Card[] }
 
 export function reorderColumns(columns: Column[], column: string, before?: string) {
@@ -84,7 +103,7 @@ export function reorderColumns(columns: Column[], column: string, before?: strin
   return reordered
 }
 
-export type Board = Omit<z.infer<typeof boardFile>, 'columns'> & { description: string; columns: Column[]; flow?: Flow }
+export type Board = Omit<z.infer<typeof boardFile>, 'columns'> & { description: string; columns: Column[]; features?: BoardFeatures; flow?: Flow }
 export type Commit = { hash: string; subject: string; date: string }
 export type Snapshot = {
   revision: string

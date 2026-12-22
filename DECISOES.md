@@ -24,7 +24,7 @@ Este registro explica o comportamento esperado do produto. Uma decisão orienta 
 - [Numeração de tarefas em um workspace](#numeração-de-tarefas-em-um-workspace)
 - [Reversão de uma entrega de código](#reversão-de-uma-entrega-de-código)
 - [Escopo do primeiro beta](#escopo-do-primeiro-beta) e [entregas adiadas](BETA.md#o-que-fica-para-depois)
-- [Código privado e documentação pública dos dados](#código-privado-e-documentação-pública-dos-dados)
+- [Código público e laboratório permanente](#código-público-e-laboratório-permanente) e [decisão anterior](#código-privado-e-documentação-pública-dos-dados)
 - [Suporte sem acesso ao conteúdo](#suporte-sem-acesso-ao-conteúdo)
 - [Público e controle dos dados](#público-e-controle-dos-dados) e [continuidade dos dados](#continuidade-dos-dados)
 - [Aprovação de mudanças no formato dos arquivos](#aprovação-de-mudanças-no-formato-dos-arquivos)
@@ -32,7 +32,7 @@ Este registro explica o comportamento esperado do produto. Uma decisão orienta 
 - [Hospedagem e operação](#hospedagem-e-operação)
 - [Beta gratuito com limites de uso](#beta-gratuito-com-limites-de-uso)
 - [Orçamento de infraestrutura do beta](#orçamento-de-infraestrutura-do-beta)
-- [Cloud Run e futura VPS](#cloud-run-e-futura-vps)
+- [Escolha da Hostinger KVM 2](#escolha-da-hostinger-kvm-2)
 - [Lista de espera do beta](#lista-de-espera-do-beta)
 - [Cache temporário dos cartões](#cache-temporário-dos-cartões)
 - [Recuperação de rascunhos neste dispositivo](#recuperação-de-rascunhos-neste-dispositivo)
@@ -46,6 +46,7 @@ Este registro explica o comportamento esperado do produto. Uma decisão orienta 
 - [Pessoas e movimentação entre quadros](#pessoas-e-movimentação-entre-quadros)
 - [Modelos e recorrências](#modelos-e-recorrências)
 - [Cartões e colaboração](#cartões-e-colaboração)
+- [Quadros configuráveis e cartões de tabela](#quadros-configuráveis-e-cartões-de-tabela)
 - [Dependências e encerramento](#dependências-e-encerramento)
 - [Como vamos trabalhar](#como-vamos-trabalhar)
 - [Documentação permanente](#documentação-permanente) e [estudo que orienta a organização](docs/decisoes/0001-documentacao.md)
@@ -75,6 +76,22 @@ O responsável pediu que as [dez propostas originais e suas inspirações](docs/
 **Aplicação por delegação.** Em continuidade à [escolha do nome](#escolha-do-nome-do-produto), substituímos o símbolo provisório pelos dois vetores e preservamos os originais. Usamos a paisagem mineira na entrada e no espaço disponível do quadro, ícones e rótulos junto das cores e uma preferência local de movimento. O tatu tem poses articuladas e reações breves. Ele não recebe conteúdo dos cartões nem participa da autorização, do arraste ou da gravação. A criação de tarefa ganhou um atalho no Kanban. O [guia visual](DESIGN.md) documenta os detalhes. Não há migração de dados ou da preferência de tema.
 
 **Substituída em parte em 19/12/2026.** A revisão com o responsável começou antes do encerramento do projeto. A [primeira mudança solicitada](#ações-de-criação-no-kanban) substitui o atalho de criação de tarefa no cabeçalho. Os requisitos visuais, temas e acessibilidade continuam vigentes.
+
+**Substituída em parte em 19/12/2026.** O pedido de um [mascote autônomo](#passeio-do-mascote) substitui as reações breves aos cartões. A preferência de movimento, o isolamento dos dados e as demais escolhas de identidade continuam vigentes.
+
+#### Passeio do mascote
+
+**Decisão do responsável em 19/12/2026.** Um único tatu começa andando na serra. Depois de uma pausa, fecha a carapaça, sai rolando, desaparece e reaparece na borda superior de um cartão aleatório. Ao sair da paisagem, cada canto tem 50% de chance. Ele anda um pouco e para. Se parou à esquerda, o próximo cartão tem de estar em uma coluna à direita. Se parou à direita, o sentido se inverte. O passeio se repete, incluindo voltas à paisagem. Passar o ponteiro sobre uma tarefa deixa de disparar a animação.
+
+**Aplicação por delegação.** O foco e a gravação também deixam de disparar visitas. Na primeira versão, o percurso mantinha o sentido até faltar um cartão visível adiante. Nesse ponto, o mascote voltava à paisagem e sorteava de novo. Essa regra foi **substituída em 19/12/2026** pela [alternância entre colunas](#alternância-entre-colunas). Não há rolagem automática. Em telas sem espaço para a serra, essa pausa ocorre fora de vista. O desenho continua decorativo, com a redução de movimento já existente. [Comportamento anterior e atual](DESIGN.md#movimento) · [teste](docs/testes/interface.md#passeio-do-mascote).
+
+**Substituída em parte em 19/12/2026.** O responsável ampliou a caminhada curta para [toda a largura do cartão](DESIGN.md#movimento). O tatu cruza a borda superior e descansa no canto oposto à chegada. A próxima coluna é escolhida com base no canto de repouso. Por delegação, o número de passos e a duração acompanham a distância. A regra de sorteio na serra continua a mesma.
+
+#### Alternância entre colunas
+
+**Decisão do responsável em 19/12/2026.** Na [regra anterior](#passeio-do-mascote), o canto de chegada se repetia e os saltos seguiam sempre no mesmo sentido. Agora, depois de rolar até a direita, o tatu entra pela esquerda de um cartão em uma coluna à direita. Depois de rolar até a esquerda, entra pela direita em uma coluna à esquerda. Cada caminhada atravessa todo o cartão. O sorteio de canto só ocorre ao sair da serra.
+
+**Aplicação por delegação.** Para preservar as voltas à serra mesmo quando há apenas dois cartões, o tatu completa o retorno a um cartão de onde já partiu, caminha, descansa e volta à paisagem. A falta de um destino visível na direção esperada também encerra o percurso. A [aula 14](docs/curso/14-interface.md#exercício-de-percurso) mostra a sequência e o [manual](docs/testes/interface.md#passeio-do-mascote) explica como conferir.
 
 #### Ações de criação no Kanban
 
@@ -148,6 +165,8 @@ Todas estas branches identificam a mesma tarefa `FIN-322`.
 - `hotfix/corrigir-login-FIN-322`
 
 ### Automações padrão de cada quadro
+
+**Substituída em parte em 20/12/2026.** A [configuração de cada quadro](#um-quadro-com-recursos-opcionais) muda o início dos quadros novos. As regras abaixo continuam disponíveis ao ativar o fluxo avançado. Quadros anteriores preservam a configuração. Registro anterior a seguir.
 
 Cada quadro novo começa com regras de automação predefinidas para os repositórios de código vinculados. A equipe pode personalizar ou desativar cada regra naquele quadro, inclusive escolher as colunas de destino das movimentações. As alterações valem apenas para o quadro configurado.
 
@@ -729,6 +748,28 @@ Um cartão pode receber várias etiquetas. A equipe reutiliza as etiquetas do wo
 
 Os campos personalizados pertencem ao quadro e podem ser de texto, número, data, seleção ou caixa de seleção. Ficam ocultos na página pública por padrão. Ao mover uma tarefa, o Notegit preserva valores sem campo correspondente no destino e permite consultá-los nos detalhes do cartão.
 
+### Quadros configuráveis e cartões de tabela
+
+**Direção definida pelo responsável em 20/12/2026.** Permitir que cada equipe escolha quais recursos aparecem no quadro e nos cartões. Atender também ao uso doméstico e escolar, com linguagem que faça sentido fora do desenvolvimento de software. Incluir cartões que contenham tabelas editáveis. Deixar de fora o acesso à câmera e à localização do aparelho. Preservar o uso normal da interface pelo navegador no celular.
+
+**Exemplo proposto pelo responsável.** Uma casa pode ter um quadro de tarefas e outro de despesas. No de despesas, cada coluna do quadro representa um mês, a ação é **Adicionar tabela** e cada cartão reúne vários lançamentos. Por exemplo, a tabela Mercado de janeiro contém uma linha por compra. Mover o cartão para fevereiro levaria a tabela inteira. A visualização Lista atual mostra uma tarefa por linha e continua sendo útil no quadro de tarefas.
+
+**Proposta substituída.** Veja a [decisão de 20/12/2026](#um-quadro-com-recursos-opcionais). Registro original da proposta em discussão. Começar com um tipo de cartão por quadro. Um modelo de despesas poderia sugerir descrição, valor, pagamento e totais. Esses campos seriam escolhas do modelo. Uma turma poderia usar uma tabela de materiais com item, quantidade e responsável. Ocultar um campo deve preservar os valores. Ainda falta decidir se tarefas e tabelas podem coexistir na mesma coluna, como configurar as tabelas de um quadro e como guardar os dados de forma portável.
+
+**Estado à época.** A proposta ainda não está no app e não altera o [escopo do primeiro beta](#escopo-do-primeiro-beta). Antes de implementar, definir a etapa e o formato, respeitando as [regras de migração](#aprovação-de-mudanças-no-formato-dos-arquivos). Para validar o conceito, usar dados fictícios e conferir se uma edição altera apenas a tabela e os totais do mês correspondente.
+
+### Um quadro com recursos opcionais
+
+**Decisão do responsável em 20/12/2026.** Há um só caminho para criar um quadro, sem modelos prontos. Nas configurações, cada equipe escolhe os recursos e os campos. Tarefas e tabelas podem existir juntas, inclusive na mesma coluna. Para reaproveitar uma configuração, copiar um quadro existente com ou sem cartões. É a resposta à [proposta anterior](#quadros-configuráveis-e-cartões-de-tabela). O objetivo é poder usar tanto um quadro escolar simples quanto o fluxo de uma equipe de desenvolvimento.
+
+**Implementação por delegação.** Começar com A fazer, Em andamento e Concluído, tarefas com descrição, responsável e prazo. Prioridade, etiqueta, tabelas e fluxo avançado são opcionais. O título e a coluna continuam essenciais. Manter ao menos um tipo disponível para criar. Desabilitar a criação de um tipo mantém seus cartões editáveis. Ocultar campos conserva seus valores e os retira das consultas da interface. Essa escolha pertence ao quadro e vale para todos os participantes. O acesso aos arquivos continua regido pelo repositório.
+
+O fluxo avançado reúne referências, dependências, encerramento e [automações](#automações-padrão-de-cada-quadro). Desativá-lo pausa o processamento daquele quadro e preserva as regras. O histórico das encerradas permanece acessível. Um desenvolvedor pode criar as colunas de revisão e aprovação ou escolher destinos existentes. Tabelas ficam fora da numeração e dos PRs. Nas tarefas, a reserva de números segue a regra do workspace mesmo com a referência oculta.
+
+Cada tabela define seus campos. Os totais opcionais usam um campo em reais por tabela e somam os cartões visíveis da coluna. Copiar mantém descrição, cor, opções, colunas na mesma ordem e regras. A cópia começa vazia por padrão. Com cartões, leva todos os ativos, inclusive valores ocultos, e gera identidades próprias. Encerramentos, dependências, colaboradores derivados de PRs, avisos e eventos processados pertencem às tarefas de origem. Ambos os quadros permanecem no mesmo workspace e sob as mesmas permissões.
+
+**Compatibilidade e prova.** Usar [chaves opcionais no Markdown](FORMATO.md#recursos-do-quadro-e-cartões-de-tabela), sem converter arquivos existentes ao abrir. Preservar o comportamento anterior nos quadros sem configuração explícita. A [aprovação de migrações](#aprovação-de-mudanças-no-formato-dos-arquivos) continua em vigor. Consulte o [manual](docs/testes/quadros.md) e a [aula 38](docs/curso/38-quadros.md).
+
 ### Imagens, anexos e portabilidade
 
 Arquivos adicionados a um cartão ficam no repositório do workspace e usam referências relativas no Markdown. Mover o cartão entre colunas preserva os vínculos. Antes de anexar um arquivo a um repositório público, a interface avisa que ele poderá ser consultado pelo GitHub, mesmo que o quadro não esteja publicado no Notegit.
@@ -1008,7 +1049,7 @@ Os limites serão definidos a partir do orçamento e do consumo observado. A int
 
 ### Orçamento de infraestrutura do beta
 
-**Substituída em parte em 19/12/2026** pela [escolha do Cloud Run](#cloud-run-e-futura-vps). O teto de custo zero deixa de ser requisito para escolher a plataforma. Preservamos a medição antes de abrir vagas e o controle de consumo.
+**Substituída em parte em 19/12/2026** pela [escolha da Hostinger KVM 2](#escolha-da-hostinger-kvm-2). O teto de custo zero deixa de ser requisito para escolher a plataforma. Preservamos a medição antes de abrir vagas e o controle de consumo.
 
 **Decidida em 17/12/2026 pelo responsável pelo produto. Viabilidade técnica pendente de validação.** Foi escolhida a **opção A**. O teto de gastos com infraestrutura durante o beta é de **R$ 0 por mês**. O projeto usará recursos gratuitos ou já disponíveis sem custo adicional. O objetivo é testar o produto e medir o consumo real antes de assumir despesas recorrentes.
 
@@ -1020,7 +1061,7 @@ Antes da abertura do beta, a equipe precisa [validar a capacidade disponível](M
 
 #### Hospedagem privada para medir a etapa 4
 
-A [decisão vigente](#cloud-run-e-futura-vps) mantém o ensaio local e a portabilidade. A primeira hospedagem prevista mudou para o Cloud Run.
+A [decisão vigente](#escolha-da-hostinger-kvm-2) mantém o ensaio local e a portabilidade.
 
 **Substituída em parte** pelo [adiamento da implantação externa](#adiamento-da-implantação-externa). A prioridade de testar a Oracle agora deixou de valer. O laboratório local continua disponível.
 
@@ -1030,7 +1071,7 @@ Separar o [ensaio HTTPS sem credenciais reais](docs/testes/hospedagem.md) da lei
 
 #### Mudança de servidor do UaiTatu
 
-A [decisão vigente](#cloud-run-e-futura-vps) mantém o ensaio local e a portabilidade. A primeira hospedagem prevista mudou para o Cloud Run.
+A [decisão vigente](#escolha-da-hostinger-kvm-2) mantém o ensaio local e a portabilidade.
 
 **Substituída em parte** pelo [adiamento da implantação externa](#adiamento-da-implantação-externa). A etapa de hospedagem gratuita deixou de ser necessária. A portabilidade permanece como requisito.
 
@@ -1040,19 +1081,19 @@ A [decisão vigente](#cloud-run-e-futura-vps) mantém o ensaio local e a portabi
 
 #### Adiamento da implantação externa
 
-**Substituída em 19/12/2026** pela [retomada com Cloud Run](#cloud-run-e-futura-vps).
+**Substituída em 19/12/2026** pela [escolha da Hostinger KVM 2](#escolha-da-hostinger-kvm-2).
 
 **Decidido pelo responsável em 19/12/2026.** Adiar o deploy até que o responsável esteja trabalhando e confirme a retomada. A decisão substitui a [prioridade da Oracle](#hospedagem-privada-para-medir-a-etapa-4) e a [passagem por uma hospedagem gratuita](#mudança-de-servidor-do-uaitatu). Evita assumir despesas ou adaptar o serviço a um provedor temporário. O desenvolvimento e os ensaios locais podem continuar com Docker Compose. A entrada pública segue pausada.
 
 Não há implantação externa a migrar. Na retomada, reavaliar a VPS da Hostinger, o orçamento e as [condições do primeiro grupo](docs/operacao/primeiro-grupo.md). O teto atual de R$ 0 permanece até nova decisão. A retomada exige confirmação antes de contratar ou publicar.
 
-#### Cloud Run e futura VPS
+#### Escolha da Hostinger KVM 2
 
-**Decisão do responsável em 19/12/2026.** Retomar a preparação para hospedar primeiro no Google Cloud Run e facilitar a mudança posterior para uma VPS da Hostinger, provavelmente KVM 2. Substitui o [adiamento](#adiamento-da-implantação-externa), a [prioridade da Oracle](#hospedagem-privada-para-medir-a-etapa-4) e a exigência de [custo máximo zero](#orçamento-de-infraestrutura-do-beta) na seleção. Preserva a [portabilidade](#mudança-de-servidor-do-uaitatu). O responsável prefere evitar a dependência de uma vaga gratuita, espera pouco uso inicial e conta com automação para reduzir o trabalho de migração. Disponibilidade, ausência de cobrança e tamanho suficiente da VPS são hipóteses a verificar. Nenhum plano foi contratado. A preparação local não autoriza publicar, enviar segredos ou assumir despesas em nome do titular.
+**Decisão do responsável em 19/12/2026.** Usar exclusivamente a VPS Hostinger KVM 2 para hospedar o UaiTatu. O responsável adotou esse plano como padrão para seus projetos. A escolha substitui o [adiamento](#adiamento-da-implantação-externa), a [prioridade da Oracle](#hospedagem-privada-para-medir-a-etapa-4) e a exigência de [custo máximo zero](#orçamento-de-infraestrutura-do-beta) na seleção. Mantemos a [portabilidade](#mudança-de-servidor-do-uaitatu) para conseguir recuperar o serviço em outra máquina. A contratação, a região e a data de publicação ainda não foram confirmadas.
 
-**Implementação por delegação.** Reutilizar as duas imagens Linux de produção. No Cloud Run, servir a interface e a API juntas e chamar o consumidor por requisição agendada com identidade própria. Na VPS, usar Caddy e o consumidor interno da API. Manter o GitHub como fonte dos quadros. Em ambas as implantações guardar a fila, os vínculos, o diário e as pausas por cota em PostgreSQL, pois arquivos na instância podem desaparecer. Esse banco externo na primeira fase tem custo e disponibilidade próprios. Preservar tokens de usuários apenas em memória e admitir novo login após troca de instância. A configuração local antiga continua independente desses serviços.
+**Aplicação por delegação.** Preparar a [primeira instalação na VPS](docs/testes/vps.md#primeira-instalação-na-vps) com as duas imagens Linux de produção e o [Docker Compose](compose.vps.yaml). Só o Caddy publica portas. A API consulta entregas do GitHub com o navegador fechado. Os quadros continuam no GitHub. O PostgreSQL interno guarda a fila, os vínculos, o diário e as pausas por cota. Uma troca de processo pode exigir novo login, pois as sessões e os tokens ficam na memória. O desenvolvimento local continua independente.
 
-**Consequências.** Preparar cópia consistente com escritores parados, testar restauração isolada e decidir a troca de endereço antes de mover tráfego. Sem implantação anterior a converter. O [manual](docs/testes/cloud-run.md) inclui retorno e limites. O [resultado local](MANUTENCAO.md#cloud-run-e-futura-vps) não libera novas vagas. A escolha da região e do banco gerenciado, o custo aceitável da operação e a data da VPS permanecem em aberto.
+**Consequências.** Não há instalação externa a migrar. A escolha não autoriza contratar em nome do titular, publicar, transferir credenciais ou liberar vagas. Confirmar os custos, inclusive renovação e cópias externas. Uma máquina sozinha pode falhar. Antes de abrir o [primeiro grupo](docs/operacao/primeiro-grupo.md), medir a capacidade e testar a [restauração isolada](docs/testes/vps.md#recuperar-em-outra-vps) com a origem indisponível. A [prova local](MANUTENCAO.md#hospedagem-na-vps) não mede a capacidade contratada.
 
 #### Alternativas de orçamento consideradas
 
@@ -1515,7 +1556,19 @@ Após uma tentativa de mover cartão ou coluna sem confirmação, a interface de
 | A. Manter apenas na memória da aba | A pessoa pode tentar salvar novamente enquanto a aba estiver aberta. Se a fechar, perde o texto ainda não salvo. |
 | B. Oferecer recuperação opcional neste dispositivo | A pessoa escolhe se autoriza o navegador a guardar o rascunho localmente. Ao voltar, precisa entrar na mesma conta e ainda ter acesso ao workspace para recuperar o texto. |
 
+## Código público e laboratório permanente
+
+**Decidida pelo responsável em 22/12/2026.** Tornar público o repositório do aplicativo UaiTatu, conservar o nome técnico `notegit`, adotar GitHub Actions e manter apenas o laboratório permanente. Esta decisão substitui a [restrição anterior de visibilidade durante o beta](#código-privado-e-documentação-pública-dos-dados). A especificação pública dos dados continua independente do serviço. A decisão sobre uma licença de distribuição continua em aberto. Publicar o código não abre vagas, não implanta o site nem permite usar o repositório do aplicativo como destino de dados.
+
+O responsável autorizou reescrever os cinco commits anteriores com o endereço `noreply` do GitHub e atualizar a `main` com verificação da ponta remota. Uma cópia privada preserva a história anterior. As referências históricas dentro dos guias acompanham o novo identificador da revisão anterior ao monorepo. Não publique o arquivo de correspondência nem o backup.
+
+**Por delegação.** Reservar um par privado do mesmo titular, um repositório de dados e outro de código fictício, para os ensaios de vínculos e eventos. Conservar o histórico dos ensaios desativados em arquivos Git locais privados. Não manter destinos remotos individuais por exercício. Quando o caso exigir uma organização, branch protegida ou repositório vazio, planejar um ensaio específico e uma limpeza própria. A [política de visibilidade dos vínculos](#visibilidade-dos-vínculos-no-beta) continua valendo.
+
+O [fluxo de integração contínua](.github/workflows/verificar.yml) usa executores Linux padrão com leitura do código e sem segredos dos laboratórios. O [GitHub oferece Actions também no privado](https://docs.github.com/en/billing/concepts/product-billing/github-actions), com franquia conforme o plano. Os executores hospedados padrão são gratuitos em repositórios públicos. A [aula 39](docs/curso/39-publicacao-codigo.md) distingue a execução de testes da implantação de um servidor.
+
 ## Código privado e documentação pública dos dados
+
+**Substituída em 22/12/2026 quanto à visibilidade do código.** Consulte [código público e laboratório permanente](#código-público-e-laboratório-permanente). Abaixo, o registro original.
 
 **Decidida em 17/12/2026 pelo responsável pelo produto.** Foi escolhida a **opção A**. O código-fonte do Notegit ficará privado durante o beta. A abertura do código e a escolha de uma licença poderão ser reavaliadas depois da validação do produto. O projeto continua hospedando o serviço e cada titular mantém o controle sobre os dados e a visibilidade do seu workspace.
 

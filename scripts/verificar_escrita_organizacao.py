@@ -34,15 +34,18 @@ def historico(repo, usuario, inicio, ponta, quantidade):
     return list(reversed(revisoes))
 
 
-def colunas_padrao(arquivos):
+def colunas_padrao(arquivos, dupla=False):
+    if RAIZ + "backlog/.gitkeep" not in arquivos:
+        simples = ("a-fazer", "em-andamento", "concluido")
+        return (*simples, "em-revisao") if dupla else simples
     if RAIZ + "aguardando-merge/.gitkeep" in arquivos:
         return (*COLUNAS[:-1], "aguardando-merge", COLUNAS[-1])
     return COLUNAS
 
 
-def conferir_quadro(repo, inicio, quadro):
+def conferir_quadro(repo, inicio, quadro, dupla=False):
     manifesto = RAIZ + "quadro.md"
-    colunas = colunas_padrao(quadro)
+    colunas = colunas_padrao(quadro, dupla)
     marcadores = {RAIZ + coluna + "/.gitkeep" for coluna in colunas}
     exigir(quadro.keys() == {INDICE, manifesto} | marcadores and quadro[INDICE] == inicio[INDICE]
            and all(modo == "100644" for modo, _ in quadro.values()),

@@ -1,0 +1,54 @@
+name: Verificar UaiTatu
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uaitatu-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  projeto:
+    name: Documentação, API e front
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Conferir documentação e scripts
+        run: python3 -B -m unittest discover -s scripts -p 'test_*.py'
+      - name: Testar a solução .NET
+        run: |
+          docker build --target development -t uaitatu-ci-back ./back
+          docker run --rm --network none -e DOTNET_PROCESSOR_COUNT=2 uaitatu-ci-back dotnet test --no-restore -m:1
+      - name: Verificar tipos e compilar o front
+        run: |
+          docker build --target development -t uaitatu-ci-front ./front
+          docker run --rm --network none uaitatu-ci-front npm run check
+          docker run --rm --network none -e RAYON_NUM_THREADS=2 uaitatu-ci-front npm run build
+
+  navegador:
+    name: Chromium e Git local
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Testar a interface com API simulada
+        run: |
+          docker compose --env-file /dev/null -p uaitatu-ci-ui -f compose.ui.yaml build ui
+          docker compose --env-file /dev/null -p uaitatu-ci-ui -f compose.ui.yaml run --rm --no-deps ui
+      - name: Testar com API e Git descartáveis
+        run: docker compose --env-file /dev/null -p uaitatu-ci-quadros -f compose.ui.yaml -f compose.quadros.yaml up --build --abort-on-container-exit --exit-code-from ui
+      - name: Encerrar o ambiente descartável
+        if: always()
+        run: docker compose --env-file /dev/null -p uaitatu-ci-quadros -f compose.ui.yaml -f compose.quadros.yaml down

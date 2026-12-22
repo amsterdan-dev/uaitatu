@@ -191,7 +191,8 @@ public sealed partial class LinkGitHub
         var (files, _) = await github.ReadFilesAsync(data.Token, data.Target, head, ct);
         var codec = new WorkspaceFiles();
         var workspace = codec.Read(files);
-        var wanted = workspace.Active().Where(c => c.Board.Flow.Rules.Enabled && references.Contains(c.Card.Reference))
+        var wanted = workspace.Active().Where(c => c.Card.Table == null && c.Board.Features.Advanced &&
+                c.Board.Flow.Rules.Enabled && references.Contains(c.Card.Reference))
             .Select(c => c.Card.Reference!).ToArray();
         if (pull != null)
             pull.Sources = new(pull.Sources.Branch.Intersect(wanted).ToArray(), pull.Sources.Description.Intersect(wanted).ToArray());

@@ -37,19 +37,19 @@ Abra [a entrada local](http://localhost:3001), entre pelo GitHub, confira a saud
 
 Só avance após conferir a interface e o sucesso da prova correspondente. A cada passo, o script refaz o caminho até a revisão inicial, compara as árvores e exige o ID do autor autenticado. A mensagem de criação do quadro contém apenas o assunto. As duas mensagens de tarefa incluem também o login privado.
 
-1. Em **Novo quadro**, digite `Entregas`. Mantenha o restante como veio e escolha **Criar quadro**. Espere seis colunas vazias, incluindo **Aguardando merge**. O índice deve permanecer intacto. O commit acrescenta o manifesto e seis arquivos `.gitkeep` vazios. O verificador também aceita o modelo anterior de cinco colunas para reexaminar o ensaio original.
+1. Em **Novo quadro**, digite `Entregas`. Mantenha o restante como veio e escolha **Criar quadro**. Espere três colunas vazias, **A fazer**, **Em andamento** e **Concluído**. O índice deve permanecer intacto. O commit acrescenta o manifesto e três arquivos `.gitkeep` vazios. O verificador também aceita os quadros históricos de cinco ou seis colunas.
 
 ```sh
 provar_escrita_organizacao quadro
 ```
 
-2. Em **A fazer → Adicionar tarefa**, preencha o título `Conferir entrega de exemplo` e a descrição literal `Ensaio de **escrita individual**.`. Mantenha os demais campos e clique em **Criar tarefa**. Espere `FIN-1`. A criação acrescenta o Markdown e muda o índice no mesmo commit.
+2. Em **A fazer → Adicionar tarefa**, preencha o título `Conferir entrega de exemplo` e a descrição literal `Ensaio de **escrita individual**.`. Mantenha os demais campos e clique em **Criar tarefa**. Confira `FIN-1` no histórico. Nos quadros novos, o cartão só exibe a referência quando o fluxo avançado está ativo. Preserve as configurações durante esta prova. A criação acrescenta o Markdown e muda o índice no mesmo commit.
 
 ```sh
 provar_escrita_organizacao criacao
 ```
 
-3. Abra o cartão. Confira o negrito na descrição. Em tela estreita abra **Detalhes**. Escolha **Mover tarefa → Coluna de destino → Concluído → Primeira posição → Confirmar movimento**. Aguarde a confirmação e use **Atualizar do Git**. Espere **Repositório atualizado**. Recarregue a entrada, consulte as instalações e reabra o mesmo Kanban. Confira zero ocorrências do título e de `FIN-1` em **A fazer** e uma de cada em **Concluído**.
+3. Abra o cartão. Confira o negrito na descrição. Em tela estreita abra **Detalhes**. Escolha **Mover tarefa → Coluna de destino → Concluído → Primeira posição → Confirmar movimento**. Aguarde a confirmação e use **Atualizar do Git**. Espere **Repositório atualizado**. Recarregue a entrada, consulte as instalações e reabra o mesmo Kanban. Confira que o título saiu de **A fazer** e aparece uma única vez em **Concluído**. Verifique `FIN-1` pelo índice com o comando abaixo.
 
 ```sh
 provar_escrita_organizacao movimento

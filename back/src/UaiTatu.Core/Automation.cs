@@ -20,10 +20,10 @@ public static class Automation
         string[] open, string revision)
     {
         var (board, column, card) = workspace.Active().SingleOrDefault(x => x.Card.Reference == reference);
-        if (card == null || !board.Flow.Rules.Enabled) return;
+        if (card == null || card.Table != null || !board.Features.Advanced || !board.Flow.Rules.Enabled) return;
         var flow = board.Flow;
         var rules = flow.Rules;
-        if (change.Action == "branch" && change.Read && rules.Assign && string.IsNullOrWhiteSpace(card.Assignee))
+        if (change.Action == "branch" && change.Read && board.Features.Assignee && rules.Assign && string.IsNullOrWhiteSpace(card.Assignee))
         {
             var assigned = card with { Assignee = Rules.Text(change.Actor, 80, true) };
             column.Cards[column.Cards.IndexOf(card)] = assigned;

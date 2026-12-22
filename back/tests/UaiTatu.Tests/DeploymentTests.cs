@@ -7,28 +7,34 @@ namespace UaiTatu.Tests;
 
 public class DeploymentTests
 {
-    [Theory]
-    [InlineData(null)]
-    [InlineData("vps")]
-    [InlineData("cloud-web")]
-    [InlineData("cloud-poll")]
-    [InlineData("other")]
-    public void CloudRunNeverDefaultsToLocalFiles(string? profile)
+    [Fact]
+    public void LocalDevelopmentDoesNotRequireTheVpsDatabase()
     {
         var builder = WebApplication.CreateBuilder();
-        builder.Configuration["K_SERVICE"] = "test";
-        builder.Configuration["UAITATU_PROFILE"] = profile;
-        Assert.Throws<InvalidOperationException>(() => Deployment.Configure(builder));
+        builder.Configuration["UAITATU_PROFILE"] = null;
+        builder.Configuration["UAITATU_POSTGRES_FILE"] = null;
+        Assert.False(Deployment.ConfigureVps(builder));
     }
 
     [Theory]
-    [InlineData("Prefer")]
-    [InlineData("Disable")]
-    [InlineData("Require")]
-    public void CloudRequiresCertificateAndHostValidation(string ssl)
+    [InlineData(null, "/run/secrets/app_password")]
+    [InlineData("", null)]
+    [InlineData("vps", null)]
+    [InlineData("vps", "/run/secrets/app_password")]
+    [InlineData("other", "/run/secrets/app_password")]
+    public void InvalidDeploymentCannotFallBackToLocalFiles(string? profile, string? file)
     {
-        Assert.Throws<InvalidOperationException>(() =>
-            new PostgresState($"Host=db;Database=test;Username=test;SSL Mode={ssl}"));
+        var builder = WebApplication.CreateBuilder();
+        builder.Configuration["UAITATU_PROFILE"] = profile;
+        builder.Configuration["UAITATU_POSTGRES_FILE"] = file;
+        builder.Configuration["UAITATU_ORIGIN"] = "http://localhost";
+        Assert.Throws<InvalidOperationException>(() => Deployment.ConfigureVps(builder));
+    }
+
+    [Fact]
+    public void VpsRequiresADedicatedDatabasePassword()
+    {
+        Assert.Throws<InvalidOperationException>(() => PostgresState.ForCompose(new string('x', 31)));
     }
 
     [Fact]

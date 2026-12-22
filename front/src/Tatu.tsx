@@ -1,5 +1,6 @@
 import { animate } from 'motion'
-import { onCleanup, onMount } from 'solid-js'
+import { createEffect, createMemo, onCleanup, onMount } from 'solid-js'
+import { startMascot } from './mascot'
 import drawing from './tatu.svg?raw'
 
 const preference = 'uaitatu:motion'
@@ -28,61 +29,42 @@ export function useMotionPreference() {
   })
 }
 
-// The static SVG is a local asset. All joints use its original coordinate system.
-function rig(root: HTMLElement) {
-  const part = (name: string) => root.querySelector<SVGGraphicsElement>(`[data-part="${name}"]`)!
-  const head = part('head'), tail = part('tail'), shell = part('shell')
-  const legs = [part('paw'), part('fore'), part('hind'), part('back')]
-  const hips = [425, 342, 662, 560]
-  return (phase: number, stride: number, nose: number) => {
-    const step = Math.sin(phase) * stride
-    legs.forEach((leg, i) => {
-      const side = i === 0 || i === 3 ? 1 : -1
-      const lift = Math.max(0, Math.cos(phase) * side) * stride
-      leg.setAttribute('transform', `translate(0 ${-16 * lift}) rotate(${24 * side * step} ${hips[i]} 600)`)
-    })
-    head.setAttribute('transform', `rotate(${nose + 2 * step} 338 536)`)
-    tail.setAttribute('transform', `rotate(${step * 6 - nose * .65} 735 573)`)
-    shell.setAttribute('transform', `translate(0 ${-4 * Math.abs(step)})`)
-  }
-}
-
-const tau = 2 * Math.PI
-function perform(root: HTMLElement, walk: boolean) {
-  const pose = rig(root)
-  const duration = walk ? 1.65 : .85
-  return animate(0, 1, { duration, ease: 'linear', onUpdate(t) {
-    const run = walk ? Math.min(1, t / .7) : 1
-    const weight = Math.sin(Math.PI * run)
-    const sniff = walk ? Math.max(0, (t - .6) / .4) : t
-    pose(run * tau * 3, weight, Math.sin(sniff * Math.PI) * (7 + 4 * Math.sin(sniff * tau * 2)))
-    root.style.transform = `translate(${(1 - run) * 85}%, ${-weight * Math.abs(Math.sin(run * tau * 3)) * 4}%)`
-  } })
-}
-
-export function Serra() {
+export function Serra(props: { board?: string }) {
   let actor!: HTMLSpanElement
-  let stop: (() => void) | undefined
-  function play(walk: boolean) {
-    if (quiet() || stop || !actor.getClientRects().length) return
-    const animation = perform(actor, walk)
-    stop = () => { animation.stop(); actor.style.transform = ''; rig(actor)(0, 0, 0); stop = undefined }
-    animation.then(() => { stop = undefined })
-  }
-  onMount(() => {
-    const cancel = () => stop?.()
+  // Re-reading or saving the same board must not restart the entrance.
+  const boardId = createMemo(() => props.board)
+  createEffect(() => {
+    const inBoard = boardId() !== undefined
     const system = matchMedia(media)
-    system.addEventListener('change', cancel)
-    window.addEventListener('uaitatu:motion', cancel)
-    const frame = requestAnimationFrame(() => play(true))
+    const forced = matchMedia('(forced-colors: active)')
+    let frame = 0
+    let stop: (() => void) | undefined
+    function sync() {
+      cancelAnimationFrame(frame)
+      stop?.()
+      stop = undefined
+      if (quiet() || forced.matches || document.hidden) return
+      // Wait for the sibling board to mount and for its first layout.
+      frame = requestAnimationFrame(() => {
+        const board = inBoard ? actor.closest('.workspace')?.querySelector<HTMLElement>('.kanban') : null
+        stop = startMascot(actor, board ?? null)
+      })
+    }
+    system.addEventListener('change', sync)
+    forced.addEventListener('change', sync)
+    document.addEventListener('visibilitychange', sync)
+    window.addEventListener('uaitatu:motion', sync)
+    sync()
     onCleanup(() => {
       cancelAnimationFrame(frame)
-      cancel()
-      system.removeEventListener('change', cancel)
-      window.removeEventListener('uaitatu:motion', cancel)
+      stop?.()
+      system.removeEventListener('change', sync)
+      forced.removeEventListener('change', sync)
+      document.removeEventListener('visibilitychange', sync)
+      window.removeEventListener('uaitatu:motion', sync)
     })
   })
-  return <div class="serra" aria-hidden="true" onPointerEnter={() => play(false)}>
+  return <div class="serra" aria-hidden="true">
     <svg viewBox="0 0 540 120" fill="none" class="horizonte">
       <circle cx="337" cy="51" r="31" fill="var(--sun)" />
       <path fill="var(--far)" d="M4 109Q36 99 48 92L88 82 137 59 146 60 157 55 184 62 197 69 226 72 265 60 278 59 325 41 346 51 359 50 379 59 392 60 427 75 467 88 535 109Z"/>
@@ -95,7 +77,18 @@ export function Serra() {
       </g>
       <path fill="var(--ground)" d="m419 102 4-16-10-12-5 1-6-3-4 1q-9-6 2-9-1-6 8-5 8-8 16 1l2 4q4 7-6 8l-3 1 8 8 4-19-8-8q-10 5-14-2-6-2-3-8 1-4 7-4 7-7 12-3 2-6 10-5 8-2 12 4 6-3 9 3 12 0 8 8-2 7-11 5-5 7-14 3l-4 12 9-4q0-6 8-5 9-8 17-1 13-1 13 7-1 7-11 6-4 6-13 1l-8-2-15 6-5 15 1 12Zm10-45 1-7-6 2Z" fill-rule="evenodd"/>
     </svg>
-    <span ref={actor} class="tatu" innerHTML={drawing} />
+    <span ref={actor} class="tatu" aria-hidden="true" data-pose="rest">
+      <span class="tatu-body" innerHTML={drawing} />
+      <svg class="tatu-ball" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+        {/* Curved armour plates leave seams in the same negative space as the walking pose. */}
+        <path d="M2 50A48 48 0 0 1 38 3Q15 24 21 62Q10 64 4 58Z"/>
+        <path d="M44 2Q16 28 27 64L39 60Q29 23 56 2Z"/>
+        <path d="M62 4Q36 21 44 58L56 54Q52 25 73 8Z"/>
+        <path d="M78 11Q59 26 61 52L74 49Q75 29 89 22Z"/>
+        <path d="M92 27Q75 39 80 59Q85 74 73 84Q57 98 33 88Q48 100 70 93A48 48 0 0 0 92 27Z"/>
+        <path fill-rule="evenodd" d="M6 64Q14 68 26 70Q53 61 57 60L68 54L67 63Q80 71 65 82Q47 92 28 79Q12 78 6 64ZM55 70a4 4 0 1 0 8 0a4 4 0 1 0-8 0Z"/>
+      </svg>
+    </span>
   </div>
 }
 
@@ -104,87 +97,4 @@ export function enterSurface(element: HTMLElement) {
   const animation = animate(element, { opacity: [.65, 1], transform: ['translateY(7px)', 'translateY(0px)'] },
     { duration: .22, ease: [.2, .8, .18, 1] })
   onCleanup(() => animation.cancel())
-}
-
-// The visitor has no data, focus or hit target. Its only coordinates are a visible card edge.
-export function cardVisitor(board: HTMLElement) {
-  const stage = document.createElement('span')
-  stage.className = 'burrow'
-  stage.setAttribute('aria-hidden', 'true')
-  stage.innerHTML = drawing
-  const pose = rig(stage)
-  const actor = stage.querySelector('svg')!
-  let timer = 0
-  let animation: ReturnType<typeof animate> | undefined
-  function clear() {
-    window.clearTimeout(timer)
-    animation?.stop()
-    animation = undefined
-    stage.remove()
-  }
-  function visit(card: HTMLElement, travel = false) {
-    if (quiet() || !board.isConnected || !board.contains(card) || document.hidden ||
-        document.querySelector('.dialog, .card-drag-origin, .dragging, .floating-menu, .filter-menu')) return
-    const box = card.getBoundingClientRect()
-    if (box.top < 36 || box.top > innerHeight || box.right > innerWidth || box.left < 0) return
-    clear()
-    stage.style.left = box.right - 92 + 'px'
-    stage.style.top = box.top - 36 + 'px'
-    document.body.append(stage)
-    animation = animate(0, 1, { duration: 1.24, ease: 'linear', onUpdate(t) {
-      const emerge = Math.min(1, t / .28)
-      const dive = Math.max(0, (t - .66) / .34)
-      const depth = (1 - emerge) ** 3 + dive ** 2
-      const angle = 30 * (1 - emerge) - 52 * dive
-      stage.dataset.pose = t < .28 ? 'emerge' : t < .66 ? 'sniff' : 'dive'
-      stage.style.setProperty('--opening', String(Math.sin(t * Math.PI) ** .4))
-      actor.style.transform = `translate(${12 - t * 23}%, ${depth * 135}%) rotate(${angle}deg)`
-      pose(t * tau * 4, .68, 8 * Math.sin(t * tau * 2) - dive * 12)
-    }, onComplete: () => {
-      animation = undefined
-      stage.remove()
-      if (!travel || !card.matches(':hover, :focus-visible')) return
-      // One short trip to a neighbour, with no auto-scroll or change to selection.
-      const first = card.closest('.column')
-      const next = Array.from(board.querySelectorAll<HTMLElement>('.column')).flatMap(column => {
-        if (column === first) return []
-        const other = column.querySelector<HTMLElement>('.task-card')
-        if (!other) return []
-        const bounds = other.getBoundingClientRect()
-        return bounds.left >= 0 && bounds.right <= innerWidth && bounds.top >= 36 && bounds.top < innerHeight
-          ? [{ other, distance: Math.abs(bounds.left - box.left) }] : []
-      }).sort((a, b) => a.distance - b.distance)[0]?.other
-      if (next) timer = window.setTimeout(() => visit(next), 120)
-    } })
-  }
-  function intent(event: Event) {
-    if (quiet() || !(event.target instanceof Element) ||
-      (event instanceof PointerEvent && (event.pointerType !== 'mouse' || event.buttons))) return
-    const card = event.target.closest<HTMLElement>('.task-card')
-    if (!card || (event instanceof MouseEvent && event.relatedTarget instanceof Node && card.contains(event.relatedTarget))) return
-    window.clearTimeout(timer)
-    timer = window.setTimeout(() => {
-      if (card.matches(':hover, :focus-visible')) visit(card, true)
-    }, 420)
-  }
-  const system = matchMedia(media)
-  board.addEventListener('pointerover', intent)
-  board.addEventListener('focusin', intent)
-  const events = ['scroll', 'resize', 'pointerdown', 'keydown', 'visibilitychange', 'uaitatu:motion']
-  for (const event of events) window.addEventListener(event, clear, true)
-  system.addEventListener('change', clear)
-  onCleanup(() => {
-    clear()
-    board.removeEventListener('pointerover', intent)
-    board.removeEventListener('focusin', intent)
-    for (const event of events) window.removeEventListener(event, clear, true)
-    system.removeEventListener('change', clear)
-  })
-  return (id: string) => {
-    clear()
-    timer = window.setTimeout(() => {
-      const target = board.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(id)}"] .task-card`)
-      if (target) visit(target)
-    }, 120)
-  }
 }

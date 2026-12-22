@@ -303,8 +303,10 @@ public sealed class WorkspaceTests : IDisposable
             Name:"Reversao", Color:"blue", Description:"")), Ct);
         Assert.Null(board.Error);
         var id = board.Board!;
-        var first = await service.SaveAsync(new(board.State.Revision, NewCard(id, Guid.NewGuid())), Ct);
-        var second = await service.SaveAsync(new(first.State.Revision, NewCard(id, Guid.NewGuid())), Ct);
+        var enabled = await service.SaveAsync(new(board.State.Revision,
+            new("board.configure", id, Features: BoardFeatures.Original)), Ct);
+        var first = await service.SaveAsync(new(enabled.State.Revision, NewCard(id, Guid.NewGuid()) with { Column = "a-fazer" }), Ct);
+        var second = await service.SaveAsync(new(first.State.Revision, NewCard(id, Guid.NewGuid()) with { Column = "a-fazer" }), Ct);
         var before = await git.ReadAsync(Ct);
         var ws = files.Read(before.Files);
         var tasks = ws.Active().Where(t => t.Board.Id == id).Select(t => t.Card).ToArray();
@@ -331,7 +333,7 @@ public sealed class WorkspaceTests : IDisposable
         var after = await git.ReadAsync(Ct);
         Assert.Equal(result.State.Revision, after.Revision);
         Assert.Equal(before.Files[WorkspaceFiles.Registry], after.Files[WorkspaceFiles.Registry]);
-        Assert.Equal(before.Files[$"quadros/{id}/backlog/{tasks[0].Id}.md"],
+        Assert.Equal(before.Files[$"quadros/{id}/a-fazer/{tasks[0].Id}.md"],
             after.Files[$"quadros/{id}/em-andamento/{tasks[0].Id}.md"]);
         var restored = files.Read(after.Files);
         foreach (var task in tasks)

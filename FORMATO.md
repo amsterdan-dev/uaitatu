@@ -1,6 +1,6 @@
 # Como ler e recuperar um workspace do UaiTatu
 
-Rascunho iniciado em 17/12/2026 e atualizado em 18/12/2026 para o formato do protótipo, com `schema: 1` no arquivo do quadro e um índice opcional de workspace `schema: 2`. O formato do beta ainda precisa ser validado. As instruções usam um repositório Git comum e arquivos de texto em UTF-8.
+Rascunho iniciado em 17/12/2026 e atualizado em 20/12/2026 para o formato do protótipo, com `schema: 1` no arquivo do quadro e um índice opcional de workspace `schema: 2`. O formato do beta ainda precisa ser validado. As instruções usam um repositório Git comum e arquivos de texto em UTF-8.
 
 ## Onde estão as tarefas
 
@@ -78,6 +78,48 @@ O texto depois do cabeçalho é a descrição em Markdown. Quando há cabeçalho
 
 Se o cartão não tiver cabeçalho, o protótipo toma a primeira linha como título quando ela começa com `# `. Caso contrário, deriva o título do nome do arquivo. Ao trabalhar com campos extras, guarde uma cópia antes de editar. O leitor atual preserva dados extras de cartões, quadros e colunas ao editar campos conhecidos. Comentários, aspas e espaçamento do cabeçalho podem mudar. Referências a âncoras YAML e estruturas com profundidade acima de 64 níveis são recusadas. Um cartão em Markdown simples pode receber cabeçalho se a ordem ou o conteúdo mudar.
 
+## Recursos do quadro e cartões de tabela
+
+O cabeçalho de `quadro.md` pode ter a chave `uaitatuFeatures`. Seu valor é um texto com JSON. O YAML `|-` conserva as linhas desse texto. Estas são as opções iniciais de um quadro novo.
+
+```yaml
+uaitatuFeatures: |-
+  {
+    "tasks": true, "tables": false, "description": true, "assignee": true,
+    "priority": false, "due": true, "tag": false, "advanced": false, "totals": true
+  }
+```
+
+`tasks` e `tables` habilitam a criação de tarefas e tabelas. Pelo menos um deles precisa valer `true`. Os cinco campos seguintes controlam descrição, responsável, prioridade, prazo e etiqueta das tarefas. `advanced` controla o fluxo avançado, incluindo automações. `totals` mostra as somas em reais. Sem a chave, o leitor mantém o comportamento anterior, com todas as opções ativas exceto `tables`. Desativar um campo preserva o conteúdo no arquivo. Qualquer pessoa que possa ler o repositório pode consultá-lo.
+
+Uma tabela usa o mesmo caminho e os sete campos obrigatórios do cartão. O cabeçalho acrescenta `uaitatuTable`, também um texto com JSON. Exemplo de `quadros/casa/janeiro/mercado.md`.
+
+```markdown
+---
+id: mercado
+order: 0
+title: Mercado
+assignee: ''
+tag: ''
+priority: none
+due: ''
+uaitatuTable: |-
+  {
+    "fields": [
+      {"name":"Item","type":"text","sum":false},
+      {"name":"Valor","type":"money","sum":true},
+      {"name":"Pago","type":"check","sum":false}
+    ],
+    "rows": [["Pão","10.10","true"],["Suco","2.20","false"]]
+  }
+---
+```
+
+- Leia `fields` na ordem indicada. Cada linha de `rows` tem exatamente uma cadeia de texto por campo, inclusive para números e marcações. A cadeia vazia indica célula sem valor. São de 1 a 8 campos com nomes distintos de até 40 caracteres, até 100 linhas, 240 caracteres por célula e 18.000 nas células em conjunto.
+- Use `text` para texto, `date` para `AAAA-MM-DD`, `check` para `"true"` ou `"false"`, `number` para número e `money` para reais. Os dois últimos aceitam sinal negativo, até nove dígitos inteiros e ponto decimal opcional, com até seis casas para número ou duas para reais.
+- Até um campo `money` pode ter `sum` verdadeiro. Some em centavos todas as linhas desse campo, inclusive as desmarcadas. O exemplo soma R$ 12,30. As somas por cartão e coluna são calculadas na tela. A busca limita a soma da coluna aos cartões visíveis.
+- Tabelas têm identificador de arquivo e ficam fora do índice de tarefas. Para recuperar uma tabela, preserve o cabeçalho inteiro e a ordem dos campos e valores. Para copiar um quadro, use a ação do UaiTatu que gera novos identificadores e reserva novos números para tarefas em workspaces numerados. Uma cópia com cartões inclui os valores ocultos. O histórico de automações e as dependências ficam no quadro de origem.
+
 ## Como localizar o número de uma tarefa
 
 Sem `quadros/workspace.json`, os arquivos seguem legíveis no formato anterior. Não deduza o número pela quantidade de cartões ou pela posição na coluna. Em um workspace numerado, abra esse arquivo na mesma revisão do cartão.
@@ -99,12 +141,12 @@ Sem `quadros/workspace.json`, os arquivos seguem legíveis no formato anterior. 
 - Um workspace recém-inicializado pode ter apenas `quadros/workspace.json`, com `lastNumber` igual a zero e `numbers` igual a `{}`. Os arquivos dos quadros aparecem quando alguém cria o primeiro quadro. Conectar um workspace anterior sem índice preserva esse formato até a aprovação da migração.
 - O índice exige `schema`, `prefix`, `lastNumber` e `numbers`, mesmo se não houver cartões. Use `lastNumber: 0` apenas quando nenhum número tiver sido reservado. Se faltar o contador ou houver chaves repetidas, preserve uma cópia e compare o histórico de `quadros/workspace.json` com as criações e remoções posteriores. Recupere as reservas e o contador em conjunto antes de voltar a gravar. O leitor aceita diferenças de maiúsculas e minúsculas nos nomes desses quatro campos e preserva a grafia existente ao atualizar o índice. Não inclua duas variantes da mesma chave.
 - Mantenha as entradas dos arquivos removidos. Recuperar o mesmo arquivo no mesmo quadro recupera sua referência. Para uma tarefa nova, use outro identificador, mesmo que o título coincida.
-- Se existir um cartão sem entrada ou uma referência repetida, o leitor sinaliza o problema. Compare com a última revisão correta e concilie as alterações em uma cópia antes de corrigir o índice. Nenhum arquivo deve ser escolhido automaticamente como vencedor.
+- Se existir uma tarefa sem entrada ou uma referência repetida, o leitor sinaliza o problema. Compare com a última revisão correta e concilie as alterações em uma cópia antes de corrigir o índice. Nenhum arquivo deve ser escolhido automaticamente como vencedor.
 - Ao restaurar um workspace, preserve o índice, os quadros e os cartões da mesma revisão. Verifique se não há número repetido e se a próxima criação de teste avança o contador. Uma migração do formato antigo acrescenta o índice em commit separado, após prévia e confirmação. Apenas abrir ou editar dados antigos não inicia a migração.
 
 ## Regras e tarefas encerradas
 
-O arquivo opcional `quadros/infraestrutura/fluxo.json` usa `schema: 1`. Sem ele, o quadro começa sem encerramentos, dependências, colaboradores ou avisos adicionais. Quadros novos incluem a coluna `aguardando-merge`. Quadros antigos mantêm sua ordem e suas colunas.
+O arquivo opcional `quadros/infraestrutura/fluxo.json` usa `schema: 1`. Sem ele, o quadro começa sem encerramentos, dependências, colaboradores ou avisos adicionais. Quadros novos começam com `a-fazer`, `em-andamento` e `concluido`. O fluxo avançado começa desativado. Quadros antigos mantêm sua ordem e suas colunas.
 
 - `rules` contém os destinos das automações, regras desativadas e proteções por identificador de coluna. O controle de dependências é opcional.
 - `dependencies` associa a referência da tarefa às referências exigidas. `collaborators` lista colaboradores por referência. `notices` contém avisos pendentes. `processed` evita repetir um merge depois de recuperar ou reabrir uma tarefa. Preserve essas informações e eventuais campos extras.

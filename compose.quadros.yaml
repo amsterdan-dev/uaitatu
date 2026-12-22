@@ -1,0 +1,21 @@
+# Use junto de compose.ui.yaml, em um projeto novo e descartável.
+services:
+  git-local:
+    build:
+      context: ./back
+      target: release
+    network_mode: none
+    environment:
+      TRAMA_DATA_DIR: /data
+      Logging__LogLevel__Microsoft: Warning
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  ui:
+    network_mode: service:git-local
+    depends_on:
+      git-local:
+        condition: service_healthy
+    command: ["node", "--test", "quadros.test.mjs"]

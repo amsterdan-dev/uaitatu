@@ -20,7 +20,7 @@ laboratorio_reversao up -d --build --wait front ingresso
 ```
 
 4. Entre pelo Chrome, valide o workspace existente e aprove o vínculo pelos dois lados. Deixe título e link desligados e mantenha o destino padrão. Exponha apenas o POST de eventos no ingresso HTTPS autorizado com certificado conferido. Valide os casos HTTP e HTTPS sintéticos e o ping assinado conforme os passos 7 e 8 do laboratório de eventos. Assine apenas **Pull request** depois do ping 202. Não reutilize uma URL de ensaio anterior ou os modos de túnel para dados públicos e fictícios.
-5. Crie o quadro **Reversao controlada** com as colunas e regras padrão. Se o nome ou o caminho já existir, pare e escolha outro laboratório compatível. Crie duas tarefas novas ao final de **A fazer**. Confirme a origem, o índice, os IDs e a preservação do restante do repositório. Os exemplos usam FIN-8 e FIN-9. Substitua pelos dois últimos números reservados para esse quadro, em ordem de criação.
+5. Crie o quadro **Reversao controlada** e [prepare as colunas e o fluxo avançado](quadros.md#preparar-um-quadro-de-desenvolvimento). Se o nome ou o caminho já existir, pare e escolha outro laboratório compatível. Crie duas tarefas novas ao final de **A fazer**. Confirme a origem, o índice, os IDs e a preservação do restante do repositório. Os exemplos usam FIN-8 e FIN-9. Substitua pelos dois últimos números reservados para esse quadro, em ordem de criação.
 
 ## Entrega e reversão
 

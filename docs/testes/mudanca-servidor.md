@@ -1,6 +1,6 @@
 # Mudar o UaiTatu de servidor
 
-Para os perfis com PostgreSQL, use a [mudança do Cloud Run para a VPS](cloud-run.md#mudança-para-a-vps). Esta prova cobre os arquivos da instalação local anterior. Este roteiro vale também para uma saída antecipada do provedor. [Resultados](../../MANUTENCAO.md#ensaio-de-mudança-de-servidor) · [aula 36](../curso/36-mudanca-servidor.md).
+Para o PostgreSQL, use a [recuperação em outra VPS](vps.md#recuperar-em-outra-vps). Esta prova cobre os arquivos da instalação local anterior. Este roteiro vale também para uma saída antecipada do provedor. [Resultados](../../MANUTENCAO.md#ensaio-de-mudança-de-servidor) · [aula 36](../curso/36-mudanca-servidor.md).
 
 ## Prova descartável
 

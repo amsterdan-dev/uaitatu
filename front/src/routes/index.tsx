@@ -26,17 +26,18 @@ import {
   Eye, EyeOff, FileText, Flag, GitBranch, GitCommitHorizontal, GitFork, History, Inbox, Kanban, KeyRound,
   Layers3, List, Moon, Pencil, Plus, RefreshCw, Search, SlidersHorizontal, Sun, Tag, Trash2, UserRound, X,
 } from 'lucide-solid'
-import { batch, createMemo, createSignal, createUniqueId, For, onCleanup, onMount, Show, type JSX } from 'solid-js'
+import { batch, createEffect, createMemo, createSignal, createUniqueId, For, on, onCleanup, onMount, Show, type JSX } from 'solid-js'
 import { createStore } from 'solid-js/store'
 import { Portal } from 'solid-js/web'
 import { micromark } from 'micromark'
 import { gfm, gfmHtml } from 'micromark-extension-gfm'
 import { drag as motionDrag, motionValue } from 'motion'
 import { animate } from 'motion/mini'
-import { colors, maxColumns, priorities, reorderColumns, type Board, type Card, type Color, type Column, type Command, type Draft, type Snapshot, type WorkspaceSelection } from '../model'
+import { BoardSettings, CopyBoard, TableEditor, TablePreview, columnTotal } from '../BoardSettings'
+import { featuresOf, type BoardFeatures, colors, maxColumns, priorities, reorderColumns, type Board, type Card, type Color, type Column, type Command, type Draft, type Snapshot, type WorkspaceSelection } from '../model'
 import { exportWorkspace, getSession, getWorkspace, readIndividual, saveIndividual, saveWorkspace, signIn, signOut } from '../server/functions'
 import { GitHubPermissions } from '../GitHubPermissions'
-import { Serra, cardVisitor, enterSurface, quiet, setQuiet, useMotionPreference } from '../Tatu'
+import { Serra, enterSurface, quiet, setQuiet, useMotionPreference } from '../Tatu'
 import { useTheme } from '../theme'
 
 type View = 'board' | 'list' | 'deadlines' | 'history'
@@ -68,6 +69,8 @@ type PendingMove =
 type Modal =
   | { type: 'flow' | 'closed'; board: Board }
   | { type: 'board'; board?: Board }
+  | { type: 'features' | 'copy'; board: Board }
+  | { type: 'table'; board: Board; column: Column; card?: Card }
   | { type: 'column'; board: Board; column?: Column }
   | { type: 'card'; board: Board; column: Column; card?: Card }
   | { type: 'settings' }
@@ -262,13 +265,17 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
   const [moveStatus, setMoveStatus] = createSignal('')
   let searchInput: HTMLInputElement | undefined
   let kanban: HTMLDivElement | undefined
-  let welcomeCard: ((id: string) => void) | undefined
+  const [boardOverflows, setBoardOverflows] = createSignal(false)
   function mountBoard(element: HTMLDivElement) {
     kanban = element
+    // Adding a column can change scrollWidth without resizing the board.
+    createEffect(on(() => kanbanColumns().size, () => {
+      const observer = new ResizeObserver(() => setBoardOverflows(element.scrollWidth > element.clientWidth))
+      observer.observe(element)
+      onCleanup(() => observer.disconnect())
+    }))
     onMount(() => {
-      welcomeCard = cardVisitor(element)
       if (!quiet()) enterSurface(element)
-      onCleanup(() => { welcomeCard = undefined })
     })
   }
   let columnScrollFrame = 0
@@ -301,7 +308,7 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
     const pending = pendingMove()
     return pending?.type === type && pending.board === boardId && pending.id === id
   }
-  const view = () => selection().view ?? 'board'
+  const view = () => selection().view === 'deadlines' && !features().due ? 'board' : selection().view ?? 'board'
   const columnLimit = () => (board()?.columns.length ?? 0) >= maxColumns
   const columnAction = () => columnLimit() ? `Limite de ${maxColumns} colunas` : 'Nova coluna'
   const tasks = createMemo(() => {
@@ -309,21 +316,32 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
     if (!current) return []
     return displayedColumns(current).flatMap(column => displayedCards(current.id, column).map(card => ({ column, card })))
   })
+  const features = createMemo(() => {
+    const current = featuresOf(board())
+    if (current.tasks || tasks().some(({ card }) => !card.table)) return current
+    return { ...current, assignee: false, tag: false, due: false, priority: false, advanced: false }
+  })
+  const hasTables = () => features().tables || tasks().some(({ card }) => card.table)
+  const searchLabel = () => hasTables() && view() !== 'deadlines' ? 'Buscar cartões' : 'Buscar tarefas'
   const uniqueValues = (key: 'assignee' | 'tag') => (
     [...new Set(tasks().map(({ card }) => card[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
   )
   const members = createMemo(() => uniqueValues('assignee'))
   const tags = createMemo(() => uniqueValues('tag'))
-  const filterCount = () => [assignee(), priority(), tag()].filter(Boolean).length
+  const totalCount = () => view() === 'deadlines' ? tasks().filter(({ card }) => !card.table).length : tasks().length
+  const filterCount = () => [features().assignee && assignee(), features().priority && priority(), features().tag && tag()].filter(Boolean).length
   const keyword = createMemo(() => searchText(query().trim()))
   const matches = (card: Card) => {
-    if (assignee() && card.assignee !== assignee()) return false
-    if (priority() && card.priority !== priority()) return false
-    if (tag() && card.tag !== tag()) return false
-    return !keyword() || [card.title, card.reference ?? '', card.tag, card.assignee, '#' + card.id, card.description]
+    const fields = features()
+    if (fields.assignee && assignee() && card.assignee !== assignee()) return false
+    if (fields.priority && priority() && card.priority !== priority()) return false
+    if (fields.tag && tag() && card.tag !== tag()) return false
+    return !keyword() || [card.title, fields.advanced ? card.reference ?? '' : '', fields.tag ? card.tag : '',
+      fields.assignee ? card.assignee : '', fields.advanced ? '#' + card.id : '', fields.description ? card.description : '',
+      ...(card.table?.fields.map(field => field.name) ?? []), ...(card.table?.rows.flat() ?? [])]
       .some((field) => searchText(field).includes(keyword()))
   }
-  const visibleTasks = createMemo(() => tasks().filter(({ card }) => matches(card)))
+  const visibleTasks = createMemo(() => tasks().filter(({ card }) => (view() !== 'deadlines' || !card.table) && matches(card)))
   const clearFilters = () => {
     setAssignee('')
     setPriority('')
@@ -604,9 +622,13 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
         const created = result.state?.boards.find(item => item.id === command.board)?.columns.at(-1)
         if (created) columnToFocus = { board: command.board, id: created.id }
       }
-      if (command.type !== 'card.edit' && !optimisticMove) setModal(undefined)
-      if (command.type === 'card.move' && result.state) welcomeCard?.(command.card)
-      if (command.type === 'board.create') chooseBoard(result.board!)
+      if ((command.type !== 'card.edit' || command.table) && !optimisticMove) setModal(undefined)
+      if (command.type === 'board.create' || command.type === 'board.copy') chooseBoard(result.board!)
+      if (command.type === 'board.configure') {
+        clearFilters()
+        setQuery('')
+        if (!command.features.due && selection().view === 'deadlines') select(command.board, 'board')
+      }
       if (command.type === 'board.delete') {
         clearFilters()
         setQuery('')
@@ -640,7 +662,7 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
     if (pendingMove() || (modal() && staleEditor()) || (!writable() && value.type !== 'settings' && value.type !== 'closed' && !(value.type === 'card' && value.card))) return
     setStaleEditor(false)
     setAlert('')
-    setModal(value)
+    setModal(value.type === 'card' && value.card?.table ? { ...value, type: 'table' } : value)
   }
 
   function confirm(message: string, command: Command) {
@@ -1020,20 +1042,24 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
                           <DropdownMenu.Portal>
                             <DropdownMenu.Content class="floating-menu">
                               <DropdownMenu.Item disabled={columnLimit()} onSelect={() => open({ type: 'column', board: current() })}><Columns3 size={15} /> {columnAction()}</DropdownMenu.Item>
-                              <DropdownMenu.Item onSelect={() => open({ type: 'flow', board: current() })}>Automações e proteções</DropdownMenu.Item>
+                              <DropdownMenu.Item onSelect={() => open({ type: 'features', board: current() })}><SlidersHorizontal size={15} /> Configurar quadro</DropdownMenu.Item>
+                              <DropdownMenu.Item onSelect={() => open({ type: 'copy', board: current() })}><Copy size={15} /> Copiar quadro</DropdownMenu.Item>
+                              <Show when={features().advanced}>
+                                <DropdownMenu.Item onSelect={() => open({ type: 'flow', board: current() })}>Automações e proteções</DropdownMenu.Item>
+                              </Show>
                               <DropdownMenu.Item onSelect={() => open({ type: 'board', board: current() })}><Pencil size={15} /> Editar quadro</DropdownMenu.Item>
                               <DropdownMenu.Separator class="menu-separator" />
-                              <DropdownMenu.Item class="danger-text" onSelect={() => confirm('Excluir o quadro e todas as suas tarefas? O histórico continua no Git.', { type: 'board.delete', board: current().id })}><Trash2 size={15} /> Excluir quadro</DropdownMenu.Item>
+                              <DropdownMenu.Item class="danger-text" onSelect={() => confirm('Excluir o quadro e todos os seus cartões? O histórico continua no Git.', { type: 'board.delete', board: current().id })}><Trash2 size={15} /> Excluir quadro</DropdownMenu.Item>
                             </DropdownMenu.Content>
                           </DropdownMenu.Portal>
                         </DropdownMenu>
                       </div>
                       <Show when={current().description}><p>{current().description}</p></Show>
                     </div>
-                    <Serra />
+                    <Serra board={view() === 'board' ? current().id : undefined} />
                     <div class="board-actions">
                       <Show when={current().flow?.closed.length}><Button class="button closed-tasks" disabled={busy()} onClick={() => open({ type: 'closed', board: current() })}>Encerradas ({current().flow?.closed.length})</Button></Show>
-                      <Show when={members().length > 0}>
+                      <Show when={features().assignee && members().length > 0}>
                         <ToggleGroup class="team-filters" aria-label="Filtrar por responsável" value={assignee() || null}
                           onChange={(name) => setAssignee(typeof name === 'string' ? name : '')}>
                           <For each={members().slice(0,5)}>{(name) => (
@@ -1045,7 +1071,7 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
                       </Show>
                       <Show when={view() === 'board'}>
                         <DropdownMenu placement="bottom-start" gutter={7} modal={false}>
-                          <DropdownMenu.Trigger class="button jump-column" aria-label="Colunas · Ir para coluna">
+                          <DropdownMenu.Trigger class="button jump-column" data-overflow={boardOverflows() ? '' : undefined} aria-label="Colunas · Ir para coluna">
                             <Columns3 size={16} /><span>Colunas</span><ChevronDown size={14} />
                           </DropdownMenu.Trigger>
                           <DropdownMenu.Portal>
@@ -1074,26 +1100,27 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
                     }}>
                       <ToggleGroup.Item value="board" data-view="board"><Kanban size={17} /> Kanban<span class="tab-line" aria-hidden="true" /></ToggleGroup.Item>
                       <ToggleGroup.Item value="list" data-view="list"><List size={18} /> Lista<span class="tab-line" aria-hidden="true" /></ToggleGroup.Item>
-                      <ToggleGroup.Item value="deadlines" data-view="deadlines"><CalendarDays size={16} /> Prazos<span class="tab-line" aria-hidden="true" /></ToggleGroup.Item>
+                      <Show when={features().due}><ToggleGroup.Item value="deadlines" data-view="deadlines"><CalendarDays size={16} /> Prazos<span class="tab-line" aria-hidden="true" /></ToggleGroup.Item></Show>
                     </ToggleGroup>
                     <div class="task-tools">
                       <span class="task-total" role="status">
-                        {visibleTasks().length === tasks().length ? tasks().length : `${visibleTasks().length} de ${tasks().length}`} {tasks().length === 1 ? 'tarefa' : 'tarefas'}
+                        {visibleTasks().length === totalCount() ? totalCount() : `${visibleTasks().length} de ${totalCount()}`} {hasTables() && view() !== 'deadlines' ? (totalCount() === 1 ? 'cartão' : 'cartões') : (totalCount() === 1 ? 'tarefa' : 'tarefas')}
                       </span>
                       <TextField class="search-box" value={query()} onChange={setQuery}>
                         <Search size={17} aria-hidden="true" />
-                        <TextField.Input ref={searchInput} placeholder="Buscar tarefas" aria-label="Buscar tarefas" aria-keyshortcuts="Control+K Meta+K" />
+                        <TextField.Input ref={searchInput} placeholder={searchLabel()} aria-label={searchLabel()} aria-keyshortcuts="Control+K Meta+K" />
                         <Show when={query()} fallback={<kbd>Ctrl K</kbd>}>
                           <Button class="icon-button" aria-label="Limpar busca" onClick={() => { setQuery(''); searchInput?.focus() }}><X size={15} /></Button>
                         </Show>
                       </TextField>
+                      <Show when={features().assignee || features().tag || features().priority}>
                       <Popover placement="bottom-end" gutter={7} open={filters()} onOpenChange={setFilters}>
                         <Popover.Trigger class="button" classList={{ 'filter-active': Boolean(filterCount()) }}><SlidersHorizontal size={16} /> Filtros<Show when={filterCount()}> ({filterCount()})</Show></Popover.Trigger>
                         <Popover.Portal>
                           <Popover.Content class="filter-menu" aria-label="Filtros de tarefas">
-                            <SelectField label="Responsável" options={[{ value: '', label: 'Todos' }, ...members().map((name) => ({ value: name, label: name }))]} value={assignee()} onChange={setAssignee} />
-                            <SelectField label="Prioridade" options={[{ value: '', label: 'Todas' }, ...priorityOptions]} value={priority()} onChange={setPriority} />
-                            <SelectField label="Etiqueta" options={[{ value: '', label: 'Todas' }, ...tags().map((name) => ({ value: name, label: name }))]} value={tag()} onChange={setTag} />
+                            <Show when={features().assignee}><SelectField label="Responsável" options={[{ value: '', label: 'Todos' }, ...members().map((name) => ({ value: name, label: name }))]} value={assignee()} onChange={setAssignee} /></Show>
+                            <Show when={features().priority}><SelectField label="Prioridade" options={[{ value: '', label: 'Todas' }, ...priorityOptions]} value={priority()} onChange={setPriority} /></Show>
+                            <Show when={features().tag}><SelectField label="Etiqueta" options={[{ value: '', label: 'Todas' }, ...tags().map((name) => ({ value: name, label: name }))]} value={tag()} onChange={setTag} /></Show>
                             <div class="form-actions">
                               <Button class="text-button mr-auto" onClick={clearFilters}>Limpar filtros</Button>
                               <Popover.CloseButton class="button primary" aria-label="Concluir">Concluir</Popover.CloseButton>
@@ -1101,18 +1128,19 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
                           </Popover.Content>
                         </Popover.Portal>
                       </Popover>
+                      </Show>
                     </div>
                   </div>
                   <Show when={filterCount()}>
                     <div class="active-filters">
-                      <Show when={assignee()}><Button class="filter-chip" onClick={() => setAssignee('')} aria-label={`Remover filtro de responsável ${assignee()}`}><UserRound size={14} />{assignee()}<X size={14} /></Button></Show>
-                      <Show when={priority()}><Button class="filter-chip" onClick={() => setPriority('')} aria-label={`Remover filtro de prioridade ${priorityNames[priority() as Draft['priority']]}`}><PriorityBadge priority={priority() as Draft['priority']} /><X size={14} /></Button></Show>
-                      <Show when={tag()}><Button class="filter-chip" onClick={() => setTag('')} aria-label={`Remover filtro de etiqueta ${tag()}`}><Tag size={14} />{tag()}<X size={14} /></Button></Show>
+                      <Show when={features().assignee && assignee()}><Button class="filter-chip" onClick={() => setAssignee('')} aria-label={`Remover filtro de responsável ${assignee()}`}><UserRound size={14} />{assignee()}<X size={14} /></Button></Show>
+                      <Show when={features().priority && priority()}><Button class="filter-chip" onClick={() => setPriority('')} aria-label={`Remover filtro de prioridade ${priorityNames[priority() as Draft['priority']]}`}><PriorityBadge priority={priority() as Draft['priority']} /><X size={14} /></Button></Show>
+                      <Show when={features().tag && tag()}><Button class="filter-chip" onClick={() => setTag('')} aria-label={`Remover filtro de etiqueta ${tag()}`}><Tag size={14} />{tag()}<X size={14} /></Button></Show>
                     </div>
                   </Show>
                 </section>
                 <Show when={!visibleTasks().length && (keyword() || filterCount())}>
-                  <div class="filtered-empty" role="status">Nenhuma tarefa encontrada.
+                  <div class="filtered-empty" role="status">{hasTables() ? 'Nenhum cartão encontrado.' : 'Nenhuma tarefa encontrada.'}
                     <Button class="text-button" onClick={() => { clearFilters(); setQuery('') }}>Limpar busca e filtros</Button>
                   </div>
                 </Show>
@@ -1176,6 +1204,9 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
                             </DropdownMenu>
                           </div></Show>
                         </div>
+                        <Show when={features().totals && columnTotal(cards())}>{sum =>
+                          <div class="column-total"><span>{keyword() || filterCount() ? 'Total visível' : 'Total da coluna'}</span><strong>{sum()}</strong></div>
+                        }</Show>
                         <div class="card-list">
                           <For each={cards()}>{(card, cardIndex) => (
                             <div class="card-slot" data-card-id={card.id} style={{ order: cardIndex() * 2 + 1 }}
@@ -1183,7 +1214,7 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
                               ref={(element) => bindCardDrag(element, id, card)}>
                               <Button class="task-card" aria-busy={isMoving('card', current().id, card.id)} data-reorderable={writable() && !busy() ? '' : undefined}
                                 onClick={() => { if (!cardDrag()) open({ type: 'card', board: current(), column: column(), card }) }}>
-                                <CardContents card={card} />
+                                <CardContents features={features()} card={card} />
                               </Button>
                             </div>
                           )}</For>
@@ -1191,7 +1222,10 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
                             <div class="card-drop-gap" aria-hidden="true" style={{ height: `${moving().height}px`, order: gapIndex() * 2 }} />
                           )}</Show>
                         </div>
-                        <Show when={writable()}><Button class="add-card" disabled={busy()} aria-label={`Adicionar tarefa em ${column().name}`} onClick={() => open({ type: 'card', board: current(), column: column() })}><Plus size={15} /> Adicionar tarefa</Button></Show>
+                        <Show when={writable()}><div class="add-actions">
+                          <Show when={features().tasks}><Button class="add-card" disabled={busy()} aria-label={`Adicionar tarefa em ${column().name}`} onClick={() => open({ type: 'card', board: current(), column: column() })}><Plus size={15} /> Adicionar tarefa</Button></Show>
+                          <Show when={features().tables}><Button class="add-card" disabled={busy()} aria-label={`Adicionar tabela em ${column().name}`} onClick={() => open({ type: 'table', board: current(), column: column() })}><Plus size={15} /> Adicionar tabela</Button></Show>
+                        </div></Show>
                       </section>
                     )
                   }}</For>
@@ -1202,7 +1236,7 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
                       width: `${moving().width}px`,
                       transform: `translate(${cardPointer().x - moving().grabX}px, ${cardPointer().y - moving().grabY}px)`,
                     }}>
-                      <CardContents card={moving().card} />
+                      <CardContents features={features()} card={moving().card} />
                     </div>
                   </Portal>
                 )}</Show>
@@ -1212,12 +1246,12 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
                   <Show when={!keyword() && !filterCount()}>
                     <div class="empty">
                       <Columns3 size={24} />
-                      <p>Este quadro ainda não tem tarefas.</p>
+                      <p>Este quadro ainda não tem {hasTables() ? 'cartões' : 'tarefas'}.</p>
                       <Button class="button" onClick={() => select(current().id, 'board')}>Ir para o Kanban</Button>
                     </div>
                   </Show>
                 }>
-                  <TaskList rows={visibleTasks()} byDeadline={view() === 'deadlines'}
+                  <TaskList features={features()} hasTables={hasTables() && view() !== 'deadlines'} rows={visibleTasks()} byDeadline={view() === 'deadlines'}
                     open={({ card, column }) => open({ type: 'card', board: current(), column, card })} />
                 </Show>
               </Show>
@@ -1249,9 +1283,13 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
           <CardEditor target={target} owner={data().draftOwner} revision={state()?.revision ?? ''} boards={state()?.boards ?? []} readOnly={!writable() || staleEditor()} editor={editor} columns={state()?.boards.find(({ id }) => id === editor.board.id)?.columns ?? editor.board.columns}
             busy={busy()} close={() => setModal(undefined)} save={apply} remove={confirm} error={alert()} />
         ) : (
-          <Dialog destructive={editor.type === 'confirm'} title={modalTitle(editor)} close={() => setModal(undefined)} busy={busy()}
+          <Dialog wide={editor.type === 'table'} destructive={editor.type === 'confirm'} title={modalTitle(editor)} close={() => setModal(undefined)} busy={busy()}
             onCloseAutoFocus={editor.type === 'column' ? focusColumnOnClose : undefined}>
             <Show when={alert()}><Alert as="p" class="flash-error">{alert()}</Alert></Show>
+            {editor.type === 'features' && <BoardSettings board={editor.board} busy={busy() || staleEditor()} close={() => setModal(undefined)} save={apply} />}
+            {editor.type === 'copy' && <CopyBoard board={editor.board} busy={busy() || staleEditor()} close={() => setModal(undefined)} save={apply} />}
+            {editor.type === 'table' && <TableEditor board={editor.board} column={editor.column} card={editor.card}
+              readOnly={!writable() || staleEditor()} busy={busy()} close={() => setModal(undefined)} save={apply} remove={confirm} />}
             {editor.type === 'flow' && <BoardFlow board={editor.board} busy={busy()} save={apply} />}
             {editor.type === 'closed' && <Closed board={editor.board} readOnly={!writable() || staleEditor()} busy={busy()} save={apply} />}
             {editor.type === 'board' && <BoardForm editor={editor} busy={busy()} close={() => setModal(undefined)} save={apply} />}
@@ -1261,7 +1299,7 @@ function Workspace(props: { target?: WorkspaceSelection; reference?: string }) {
               <div class="settings-body">
                 <div class="connection"><div class="connection-icon" classList={{ 'connection-live': state()?.source.type === 'github' }}><GitFork size={22} /></div><div><strong>{state()?.source.name ?? 'Repositório'}</strong><span><GitBranch size={14} /> {state()?.source.branch ?? '—'}</span></div></div>
                 <p>{state()?.prefix ? 'Numeração do workspace · ' + state()!.prefix : 'Formato original · sem numeração automática'}</p>
-                <p>Cada tarefa é um arquivo Markdown. Ao mover a tarefa, o UaiTatu atualiza a pasta e registra a mudança no Git.</p>
+                <p>Cada cartão é um arquivo Markdown. Ao mover o cartão, o UaiTatu atualiza a pasta e registra a mudança no Git.</p>
                 <Show when={state()?.source.url} fallback={<div class="settings-note"><CircleHelp size={18} /><span>{loaded().session.individual ? 'Esta demonstração é compartilhada e reinicia com a API. Nenhum repositório do GitHub está conectado.' : 'O modo local usa um repositório Git nesta máquina. Para conectar o GitHub, configure o repositório e a branch no servidor.'}</span></div>}>{(url) => <Link class="button" href={url()} target="_blank" rel="noreferrer"><GitFork size={16} /> Abrir repositório</Link>}</Show>
                 <Show when={target && data().workspaceAccess?.canBackup}>
                   <section class="mt-4 border-t border-rule pt-4">
@@ -1309,36 +1347,38 @@ function ColumnIcon(props: { name: string }) {
   )
 }
 
-function TaskList(props: { rows: TaskRow[]; byDeadline: boolean; open: (row: TaskRow) => void }) {
+function TaskList(props: { features: BoardFeatures; hasTables: boolean; rows: TaskRow[]; byDeadline: boolean; open: (row: TaskRow) => void }) {
   const groups = createMemo(() => props.byDeadline ? groupByDeadline(props.rows) : [['', props.rows] as const])
   return (
     <div ref={reveal} class="secondary-view">
-      <table class="task-table" aria-label={props.byDeadline ? 'Tarefas por prazo' : 'Lista de tarefas'}>
+      <table class="task-table" aria-label={props.byDeadline ? 'Tarefas por prazo' : props.hasTables ? 'Lista de cartões' : 'Lista de tarefas'}>
         <thead><tr>
-          <th scope="col">Tarefa</th><th scope="col">Coluna</th><th scope="col">Responsável</th>
-          <th scope="col">Prioridade</th><Show when={!props.byDeadline}><th scope="col">Prazo</th></Show>
+          <th scope="col">{props.hasTables ? 'Cartão' : 'Tarefa'}</th><th scope="col">Coluna</th>
+          <Show when={props.features.assignee}><th scope="col">Responsável</th></Show>
+          <Show when={props.features.priority}><th scope="col">Prioridade</th></Show>
+          <Show when={props.features.due && !props.byDeadline}><th scope="col">Prazo</th></Show>
         </tr></thead>
         <For each={groups()}>{([date, rows]) => (
           <tbody>
             <Show when={props.byDeadline}>
-              <tr class="deadline-row"><th scope="rowgroup" colspan={4}>
+              <tr class="deadline-row"><th scope="rowgroup" colspan={2 + Number(props.features.assignee) + Number(props.features.priority)}>
                 <div><CalendarDays size={16} />{deadlineLabel(date)}<span>{rows.length}</span></div>
               </th></tr>
             </Show>
             <For each={rows}>{(row) => (
               <tr data-card-id={row.card.id}>
                 <td>
-                  <Button class="table-title" onClick={() => props.open(row)}><Show when={row.card.reference}><span class="task-reference mr-2">{row.card.reference}</span></Show>{row.card.title}</Button>
-                  <Show when={row.card.tag}><Badge class={`tag tone-${tagColor(row.card.tag)}`}>{row.card.tag}</Badge></Show>
+                  <Button class="table-title" onClick={() => props.open(row)}><Show when={row.card.table}>Tabela · </Show><Show when={props.features.advanced && row.card.reference}><span class="task-reference mr-2">{row.card.reference}</span></Show>{row.card.title}</Button>
+                  <Show when={props.features.tag && row.card.tag}><Badge class={`tag tone-${tagColor(row.card.tag)}`}>{row.card.tag}</Badge></Show>
                 </td>
                 <td><Badge class={`column-label tone-${row.column.color}`}><ColumnIcon name={row.column.name} />{row.column.name}</Badge></td>
-                <td><span class="table-assignee">
+                <Show when={props.features.assignee}><td><span class="table-assignee">
                   <Show when={row.card.assignee}><Avatar name={row.card.assignee} /></Show>
-                  {row.card.assignee || 'Sem responsável'}
-                </span></td>
-                <td><PriorityBadge priority={row.card.priority} /></td>
-                <Show when={!props.byDeadline}>
-                  <td><Show when={row.card.due} fallback="Sem prazo"><time datetime={row.card.due}>{shortDate(row.card.due)}</time></Show></td>
+                  {row.card.table ? '—' : row.card.assignee || 'Sem responsável'}
+                </span></td></Show>
+                <Show when={props.features.priority}><td><Show when={!row.card.table} fallback="—"><PriorityBadge priority={row.card.priority} /></Show></td></Show>
+                <Show when={props.features.due && !props.byDeadline}>
+                  <td><Show when={row.card.due} fallback={row.card.table ? '—' : 'Sem prazo'}><time datetime={row.card.due}>{shortDate(row.card.due)}</time></Show></td>
                 </Show>
               </tr>
             )}</For>
@@ -1349,24 +1389,25 @@ function TaskList(props: { rows: TaskRow[]; byDeadline: boolean; open: (row: Tas
   )
 }
 
-function CardContents(props: { card: Card }) {
+function CardContents(props: { features: BoardFeatures; card: Card }) {
   return (
     <>
-      <Show when={props.card.reference || props.card.priority !== 'none'}>
+      <Show when={props.features.advanced && props.card.reference || props.features.priority && props.card.priority !== 'none'}>
         <span class="task-labels">
-          <Show when={props.card.reference}><span class="task-reference">{props.card.reference}</span></Show>
-          <Show when={props.card.priority !== 'none'}><PriorityBadge priority={props.card.priority} /></Show>
+          <Show when={props.features.advanced && props.card.reference}><span class="task-reference">{props.card.reference}</span></Show>
+          <Show when={props.features.priority && props.card.priority !== 'none'}><PriorityBadge priority={props.card.priority} /></Show>
         </span>
       </Show>
       <span class="task-title">{props.card.title}</span>
-      <Show when={props.card.tag}><Badge class={`tag tone-${tagColor(props.card.tag)}`}>{props.card.tag}</Badge></Show>
-      <Show when={props.card.due || props.card.assignee}>
+      <Show when={props.card.table}>{table => <TablePreview table={table()} totals={props.features.totals} />}</Show>
+      <Show when={props.features.tag && props.card.tag}><Badge class={`tag tone-${tagColor(props.card.tag)}`}>{props.card.tag}</Badge></Show>
+      <Show when={props.features.due && props.card.due || props.features.assignee && props.card.assignee}>
         <span class="task-meta">
-          <Show when={props.card.assignee}>
+          <Show when={props.features.assignee && props.card.assignee}>
             <Avatar name={props.card.assignee} />
             <span class="assignee-name" title={props.card.assignee}>{props.card.assignee}</span>
           </Show>
-          <Show when={props.card.due}>
+          <Show when={props.features.due && props.card.due}>
             <time class="due" datetime={props.card.due} title={deadlineLabel(props.card.due)}>
               <CalendarDays size={14} aria-hidden="true" />{shortDate(props.card.due)}
             </time>
@@ -1441,6 +1482,9 @@ function Avatar(props: { name: string }) {
 
 function modalTitle(modal: Exclude<Modal, { type: 'card' }>) {
   switch (modal.type) {
+    case 'features': return 'Configurar quadro'
+    case 'copy': return 'Copiar quadro'
+    case 'table': return modal.card ? modal.card.title : 'Nova tabela'
     case 'board': return modal.board ? 'Editar quadro' : 'Novo quadro'
     case 'column': return modal.column ? 'Editar coluna' : 'Nova coluna'
     case 'closed': return 'Tarefas encerradas'
@@ -1457,6 +1501,7 @@ function Dialog(props: {
   titleField?: JSX.Element
   onCloseAutoFocus?: (event: Event) => void
   editingTitle?: boolean
+  wide?: boolean
   destructive?: boolean
   headerActions?: JSX.Element
   children: JSX.Element
@@ -1474,7 +1519,7 @@ function Dialog(props: {
         <DialogContent
           ref={content}
           class="dialog"
-          classList={{ 'task-editor': Boolean(titleField) }}
+          classList={{ 'task-editor': Boolean(titleField), 'table-dialog': props.wide }}
           onEscapeKeyDown={(event) => {
             if (props.busy) return event.preventDefault()
             // Kobalte consumes Escape to clear a toggle group. These groups always have a selection.
@@ -1779,6 +1824,7 @@ function CardEditor(props: FormProps & {
 }) {
   let savedDraft: (() => void) | undefined
   const { board, card } = props.editor
+  const features = featuresOf(board)
   const requestId = crypto.randomUUID()
   const [sourceColumn, setSourceColumn] = createSignal(props.editor.column)
   const [savedTitle, setSavedTitle] = createSignal(card?.title ?? '')
@@ -1811,7 +1857,7 @@ function CardEditor(props: FormProps & {
     const form = new FormData(event.currentTarget)
     const fields: Draft = {
       title: value(form, 'title'), description: value(form, 'description'), tag: value(form, 'tag'),
-      assignee: value(form, 'assignee'), due: value(form, 'due'), priority: value(form, 'priority') as Draft['priority'],
+      assignee: value(form, 'assignee'), due: value(form, 'due'), priority: (value(form, 'priority') || 'none') as Draft['priority'],
     }
     const destination = value(form, 'column')
     if (!card) {
@@ -1859,14 +1905,14 @@ function CardEditor(props: FormProps & {
             <Button type="button" class="text-button" onClick={() => setPreview(false)}>Voltar à edição</Button>
           </div>
         </Show>
-        <ToggleGroup class="task-editor-tabs" aria-label="Seções da tarefa" value={panel()} onChange={(value) => {
+        <Show when={features.description}><ToggleGroup class="task-editor-tabs" aria-label="Seções da tarefa" value={panel()} onChange={(value) => {
           if (value === 'description' || value === 'details') setPanel(value)
         }}>
           <ToggleGroup.Item value="description" aria-controls={writingId}>Descrição</ToggleGroup.Item>
           <ToggleGroup.Item value="details" aria-controls={detailsId}>Detalhes</ToggleGroup.Item>
-        </ToggleGroup>
-        <div class="task-editor-body" data-panel={panel()}>
-          <TextField id={writingId} class="task-editor-writing" name="description" value={description()} onChange={setDescription}>
+        </ToggleGroup></Show>
+        <div class="task-editor-body" classList={{ 'no-description': !features.description }} data-panel={features.description ? panel() : 'details'}>
+          <Show when={features.description}><TextField id={writingId} class="task-editor-writing" name="description" value={description()} onChange={setDescription}>
             <TextField.TextArea aria-label="Descrição" maxlength="30000" placeholder="Descreva a tarefa e seus próximos passos…" hidden={preview()} />
             <Show when={preview()}>
               <div class="markdown-preview" role="region" aria-label="Visualização da descrição" tabindex="0">
@@ -1884,10 +1930,10 @@ function CardEditor(props: FormProps & {
                 </Show>
               </div>
             </Show>
-          </TextField>
+          </TextField></Show>
           <div id={detailsId} class="task-editor-details">
             <h3>Detalhes</h3>
-            <Show when={card?.reference}><span class="task-reference">{card?.reference}</span></Show>
+            <Show when={features.advanced && card?.reference}><span class="task-reference">{card?.reference}</span></Show>
             <dl class="task-editor-metadata">
               <TaskDetail label="Coluna" icon={<Kanban size={16} aria-hidden="true" />} preview={preview()}
                 value={<Show when={selectedColumn()}>{(item) => (
@@ -1898,6 +1944,7 @@ function CardEditor(props: FormProps & {
                     value={details.column} onChange={(value) => setDetails('column', value)} />
                 )}
               />
+              <Show when={features.priority}>
               <TaskDetail label="Prioridade" icon={<Flag size={16} aria-hidden="true" />} preview={preview()}
                 empty={details.priority === 'none'} value={<PriorityBadge priority={details.priority} />}
                 edit={(labelId) => (
@@ -1905,6 +1952,8 @@ function CardEditor(props: FormProps & {
                     value={details.priority} onChange={(value) => setDetails('priority', value as Draft['priority'])} />
                 )}
               />
+              </Show>
+              <Show when={features.assignee}>
               <TaskDetail label="Responsável" icon={<UserRound size={16} aria-hidden="true" />} preview={preview()}
                 empty={!details.assignee.trim()} value={
                   <Show when={details.assignee.trim()} fallback="Sem responsável">{(name) => (
@@ -1915,6 +1964,8 @@ function CardEditor(props: FormProps & {
                   <TextField.Input aria-labelledby={labelId} maxlength="80" placeholder="Sem responsável" />
                 </TextField>
               )} />
+              </Show>
+              <Show when={features.due}>
               <TaskDetail label="Prazo" icon={<CalendarDays size={16} aria-hidden="true" />} preview={preview()}
                 empty={!details.due}
                 value={details.due ? <time datetime={details.due}>{new Date(details.due).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</time> : 'Sem prazo'}
@@ -1923,6 +1974,8 @@ function CardEditor(props: FormProps & {
                   <TextField.Input aria-labelledby={labelId} type="date" />
                 </TextField>
               )} />
+              </Show>
+              <Show when={features.tag}>
               <TaskDetail label="Etiqueta" icon={<Tag size={16} aria-hidden="true" />} preview={preview()}
                 empty={!details.tag.trim()} value={
                   <Show when={details.tag.trim()} fallback="Sem etiqueta">{(name) => (
@@ -1933,6 +1986,7 @@ function CardEditor(props: FormProps & {
                   <TextField.Input aria-labelledby={labelId} maxlength="32" placeholder="Sem etiqueta" />
                 </TextField>
               )} />
+              </Show>
             </dl>
             <Show when={card}>{(item) => (
               <>
@@ -1942,8 +1996,8 @@ function CardEditor(props: FormProps & {
                       type: 'card.move', board: board.id, column: sourceColumn().id, card: item().id, destination: column, before,
                     })} />
                 </Show>
-                <TaskReference id={item().id} />
-                <Show when={item().reference && preview() && unchanged()}>
+                <Show when={features.advanced}><TaskReference id={item().id} /></Show>
+                <Show when={features.advanced && item().reference && preview() && unchanged()}>
                   <TaskFlow board={board} boards={props.boards} column={sourceColumn().id} card={item()} readOnly={props.readOnly} busy={props.busy} save={props.save} />
                 </Show>
                 <Show when={props.target && props.owner && !props.readOnly}>

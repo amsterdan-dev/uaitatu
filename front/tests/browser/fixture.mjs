@@ -172,10 +172,21 @@ export async function fixture() {
         state.boards.push({ id: 'entregas', name: c.name, color: c.color, description: c.description,
           schema: 1, columns: structuredClone(columns) })
       } else {
-        const board = state.boards[0]
-        if (c.board !== board?.id || (!['flow.set','card.reopen','column.create','card.create'].includes(c.type) && c.column !== 'a-fazer')) throw Error('Quadro ou coluna incorretos')
+        const board = state.boards.find(item => item.id === c.board)
+        if (c.board !== board?.id || (!['board.configure','board.copy','flow.set','card.reopen','column.create','card.create'].includes(c.type) && c.column !== 'a-fazer')) throw Error('Quadro ou coluna incorretos')
         const [source, target] = board.columns
-        if (c.type === 'column.create') {
+        if (c.type === 'board.configure') {
+          board.features = c.features
+        } else if (c.type === 'board.copy') {
+          const copy = structuredClone(board)
+          copy.id = 'copia-' + state.boards.length
+          copy.name = c.name
+          for (const col of copy.columns) {
+            if (!c.includeCards) col.cards = []
+            for (const card of col.cards) card.id = 'copia-' + card.id
+          }
+          state.boards.push(copy)
+        } else if (c.type === 'column.create') {
           if (!c.name || c.column || board.columns.length >= 30) throw Error('Coluna inválida')
           board.columns.push({ id: 'etapa-' + (board.columns.length + 1), name: c.name, color: c.color, cards: [] })
         } else if (c.type === 'flow.set') {
@@ -193,9 +204,14 @@ export async function fixture() {
           if (!board.flow.notices[card.reference]) throw Error('Aviso incorreto')
           delete board.flow.notices[card.reference]
         } else if (c.type === 'card.edit') {
-          Object.assign(source.cards[0], c)
+          const item = source.cards.find(card => card.id === c.card)
+          Object.assign(item, c)
+          if (c.destination !== source.id) {
+            source.cards.splice(source.cards.indexOf(item), 1)
+            board.columns.find(col => col.id === c.destination).cards.push(item)
+          }
         } else if (c.type === 'card.create') {
-          const reference = state.prefix ? state.prefix + '-1' : null
+          const reference = state.prefix && !c.table ? state.prefix + '-1' : null
           const destination = board.columns.find(item => item.id === c.column)
           if (!destination) throw Error('Destino incorreto')
           destination.cards.push({ ...c, id: c.requestId, order: 0, reference })
@@ -211,7 +227,7 @@ export async function fixture() {
         date: '2026-12-18T00:00:00Z',
       })
       if (api.lostResponse) return send({}, 503)
-      send(snapshot(login, write))
+      send({ ...snapshot(login, write), board: c.type === 'board.copy' ? state.boards.at(-1).id : state.boards[0].id })
     } catch (error) {
       api.errors.push(error.message)
       send({}, 500)

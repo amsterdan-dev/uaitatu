@@ -22,8 +22,8 @@ public sealed class FormatTests
         }
 
         var board = Save(new("board.create", Name: "Entregas", Color: "violet", Description: ""), "Criar quadro: Entregas");
-        Assert.Equal(7, board.Writes.Count);
-        Assert.Contains("quadros/entregas/aguardando-merge/.gitkeep", board.Writes.Keys);
+        Assert.Equal(4, board.Writes.Count);
+        Assert.DoesNotContain("quadros/entregas/aguardando-merge/.gitkeep", board.Writes.Keys);
         Assert.DoesNotContain(index, board.Writes.Keys);
         var id = Guid.NewGuid();
         var source = $"quadros/entregas/a-fazer/{id}.md";

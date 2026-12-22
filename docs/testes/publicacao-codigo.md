@@ -1,0 +1,38 @@
+# Publicação do código e laboratório permanente
+
+[Decisão](../../DECISOES.md#código-público-e-laboratório-permanente) · [registro da mudança](../../MANUTENCAO.md#publicação-do-código-e-laboratório-permanente) · [aula 39](../curso/39-publicacao-codigo.md)
+
+## Conferir o código público
+
+**Pré-requisitos e efeitos.** Use um navegador sem sessão para a consulta pública. Para comparar repositórios privados, use a conta titular em outra sessão. A leitura não grava dados. A execução manual do Actions consome recursos de CI e publica os registros de teste. Não cole saídas privadas em issues.
+
+1. Abra [notegit](https://github.com/caranguejo-mg/notegit) sem login. Confira que a página mostra o código do UaiTatu e o histórico da `main`. O identificador do projeto continua `notegit`.
+2. No clone, confira `git status -sb`, `git diff --cached --stat` e `git config --local user.email` em terminal privado. Use o endereço [noreply indicado pelo GitHub](https://docs.github.com/en/account-and-profile/reference/email-addresses-reference) para os novos commits. A configuração local só vale naquele clone. Não publique o endereço pessoal, a pasta de backup, o histórico antigo nem o conteúdo de um workspace.
+3. Faça a [verificação local](../../README.md#verificar-a-entrega). O [teste do índice](../../scripts/test_publicacao_codigo.py) detecta nomes comuns de arquivos privados. Também revise o conteúdo e o histórico. Remover um arquivo do último commit não o remove das versões anteriores.
+4. Abra [Verificar UaiTatu](https://github.com/caranguejo-mg/notegit/actions/workflows/verificar.yml). Compare o identificador da execução com `git rev-parse HEAD` na revisão enviada. Em caso de execução manual, escolha uma revisão confiável na `main`. Espere aprovação em **Documentação, API e front** e **Chromium e Git local**. Verifique a conclusão de cada etapa. O caso .NET de PostgreSQL roda no [ensaio separado da VPS](vps.md#prova-local).
+5. Se houver falha, abra a primeira etapa com erro e repita o comando do [workflow](../../.github/workflows/verificar.yml) em ambiente descartável. A construção baixa dependências. Os testes de navegador usam loopback, API simulada ou Git descartável. A conta de laboratório não deve aparecer nos logs. Em caso de exposição, interrompa o fluxo, restrinja o acesso se autorizado e revogue credenciais afetadas. Siga as [orientações de remoção de dados sensíveis](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository). Reescrever uma branch não garante a eliminação de cópias anteriores.
+
+## Conferir o laboratório
+
+O laboratório é o par privado da prova de vínculos, com o mesmo titular e dois papéis. Um repositório guarda cartões fictícios e o outro recebe código de treino, branches e PRs. O aplicativo público não deve ser vinculado ao repositório privado de dados. O [ensaio de vínculos](vinculos.md) explica as permissões. A organização de treino ficou vazia e não é necessária para a rotina.
+
+1. Antes de usar o GitHub real, tente o [ensaio local de quadros](quadros.md#provas-automáticas) ou a [suíte de automações](automacoes.md). Para a rotina do Actions, pare aqui.
+2. Com autorização para um teste real, confirme no GitHub os dois destinos privados pelo titular, ID, finalidade, branch e revisão. Compare os IDs com o registro privado do ensaio. Confira a seleção das Apps e o estado dos vínculos antes de ativá-los. Não presuma que o vínculo, o webhook, a cota ou o acesso temporário de uma sessão anterior continuam ativos.
+3. Registre uma base em local privado. Use apenas novos dados fictícios e o mínimo de acesso necessário. Se o teste exigir um destino vazio, restauração em outro repositório, organização ou proteção indisponível no plano atual, não apague nem publique o par. Planeje a prova específica com autorização e descarte definidos.
+4. Ao terminar, confira as mudanças no Git, remova acessos temporários, encerre a entrega de eventos e o túnel usados no ensaio e confira a revogação dos vínculos temporários. Interrompa em caso de troca de conta, divergência de revisão ou conteúdo inesperado. Compare o estado atual com a base antes de repetir qualquer escrita.
+
+## Recuperar uma prova antiga
+
+Use Git e a cópia privada correspondente. O arquivo contém o histórico do Git e pode incluir identificadores pessoais. Ele não restaura permissões, seleção das Apps, proteção de branch, segredos ou dados administrativos do GitHub. Cada arquivo `.refs` ao lado da cópia registra as branches e tags esperadas. Defina `arquivo` com o caminho absoluto do `.bundle` em um terminal privado.
+
+```sh
+umask 077
+pasta=$(mktemp -d)
+git init --bare "$pasta/verificacao.git"
+git -C "$pasta/verificacao.git" bundle verify "$arquivo"
+git clone --mirror "$arquivo" "$pasta/copia.git"
+git -C "$pasta/copia.git" fsck --strict
+git ls-remote --heads --tags "$pasta/copia.git" | diff -u "${arquivo%.bundle}.refs" -
+```
+
+Espere verificação sem erros e comparação sem diferenças. Se faltar uma referência, pare e procure a cópia correspondente. Trabalhe em diretório novo e privado. Não envie o espelho para o repositório do aplicativo nem restaure sobre o laboratório ativo.

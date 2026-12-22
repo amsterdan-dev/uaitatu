@@ -1,5 +1,7 @@
 # Aula 16 — A primeira tarefa de uma organização
 
+**Reprodução atual.** Com a [aula 38](38-quadros.md), um quadro novo começa com três colunas e mantém a numeração no Git mesmo que a referência esteja oculta na tela. Para a primeira escrita, use o [manual da organização](../testes/escrita-organizacao.md). Para a escrita com duas pessoas, prepare antes a coluna de revisão conforme o [manual em dupla](../testes/escrita-dupla.md). Os resultados históricos abaixo usam a configuração da época.
+
 **Desafio.** Um workspace acaba de receber o índice `FIN`. Crie o quadro Entregas, registre uma tarefa e mova-a para Concluído. Mostre que o número e o Markdown sobreviveram à mudança de pasta. Como descobrir se a tarefa foi copiada ou se outra pessoa assinou a gravação?
 
 ## Ponto de partida

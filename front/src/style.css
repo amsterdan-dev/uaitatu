@@ -203,7 +203,6 @@
   }
   .board-title p { @apply text-muted text-[.90625rem] leading-[1.55] max-w-[76ch] mt-1.5 wrap-anywhere; }
   .board-actions { @apply flex flex-none items-center gap-5; }
-  .button.jump-column { @apply hidden; }
   .team-filters { @apply inline-flex gap-1.5; }
   .team-filters button { @apply inline-flex p-0 [border:0] bg-transparent; }
   .team-filters .avatar { @apply w-8 h-8 text-[.75rem]; }
@@ -292,10 +291,12 @@
 
   .kanban {
     @apply relative flex items-stretch gap-4 overflow-x-auto px-[var(--gutter)] pt-5 pb-6 min-h-[42dvh]
-      [scrollbar-color:var(--control)_transparent] [scroll-padding-inline:var(--gutter)];
+      [scroll-padding-inline:var(--gutter)];
+    scrollbar-width: none;
   }
+  .kanban::-webkit-scrollbar { display: none; }
   .kanban:focus-visible { @apply outline-offset-[-3px]; }
-  .column { @apply flex-[1_0_max(228px,calc(20%_-_13px))] max-w-[388px] min-w-0 pb-4; }
+  .column { @apply flex-[1_0_clamp(228px,calc(20%_-_13px),280px)] max-w-[388px] min-w-0 pb-4; }
   .column-heading { @apply grid mb-3; }
   .column-head {
     @apply [grid-area:1_/_1] flex items-center gap-2 min-h-[46px] pl-3 pr-10 py-1;
@@ -649,8 +650,10 @@
   .spinning { @apply [animation:spin_1.1s_linear_infinite]; }
   @keyframes spin { to { transform: rotate(1turn); } }
 
+  @media (width > 1220px) {
+    .button.jump-column:not([data-overflow]) { @apply hidden; }
+  }
   @media (max-width: 1220px) {
-    .button.jump-column { @apply inline-flex; }
     .board-actions { @apply gap-2; }
     .board-actions:has(.jump-column) .team-filters { @apply hidden; }
   }
@@ -754,18 +757,26 @@
     .task-editor .dialog-header .icon-button { @apply [grid-area:1_/_3]; }
   }
 
-  .serra { position: relative; width: min(100%, 440px); aspect-ratio: 540/120; flex: 1; pointer-events: auto; }
+  .serra { position: relative; width: min(100%, 440px); aspect-ratio: 540/120; flex: 1; pointer-events: none; }
   .horizonte { width: 100%; height: 100%; position: absolute; inset: 0; }
-  .tatu { position: absolute; width: 17%; left: 35%; bottom: 8%; color: var(--brand); }
-  .tatu svg, .burrow svg { display: block; width: 100%; overflow: visible; }
-  .burrow {
-    position: fixed; width: 64px; height: 36px; overflow: hidden; color: var(--brand);
-    pointer-events: none; z-index: 5; filter: drop-shadow(0 1px 0 var(--card));
+  .tatu {
+    position: absolute; pointer-events: none; color: var(--brand); transform-origin: 50% 92%;
+    width: 17%; aspect-ratio: 800 / 508; left: 35%; bottom: 8%;
   }
-  .burrow svg { transform: translateY(140%); }
-  .burrow::after {
-    content: ''; position: absolute; inset: auto 16% -2px; height: 5px; border-radius: 50%;
-    background: var(--ground); transform: scaleX(var(--opening, 0)); transform-origin: center;
+  .tatu-body, .tatu-body svg { display: block; width: 100%; overflow: visible; transform-origin: 50% 92%; }
+  .tatu[data-side=left] .tatu-body svg { transform: scaleX(-1); }
+  .tatu-ball {
+    position: absolute; left: 50%; bottom: 8%; height: 84%; width: auto; translate: -50% 0;
+    transform-origin: center; opacity: 0;
+  }
+  .card-slot > .tatu {
+    z-index: 1; left: 2px; bottom: calc(100% - 2px); width: 40px;
+    filter: drop-shadow(0 1px 0 var(--card));
+  }
+  .card-slot > .tatu[data-side=right] { left: auto; right: 2px; }
+  .tatu::after {
+    content: ''; position: absolute; inset: auto 21% 4% 21%; height: 6%;
+    border-radius: 50%; background: var(--ink); opacity: .14;
   }
   .access { align-content: center; }
   .access .serra { width: min(100%, 470px); margin-bottom: -8px; z-index: 1; }
@@ -870,12 +881,12 @@
     .brand { background-color: CanvasText; forced-color-adjust: none; }
     .column-head, .tabs button[aria-pressed=true], .markdown-mode button[aria-pressed=true], .avatar { outline: 1px solid ButtonText; }
     .color-control { border: 1px solid ButtonText; }
-    .serra, .burrow { display: none; }
+    .serra, .card-slot > .tatu { display: none; }
   }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; scale: none !important; }
-    .burrow { display: none; }
+    .card-slot > .tatu { display: none; }
   }
   html[data-quiet] *, html[data-quiet] *::before, html[data-quiet] *::after { animation: none !important; transition: none !important; scale: none !important; }
 }
@@ -913,3 +924,76 @@ html[data-workspace-hidden]::before {
 .flow p { color: var(--ink); margin: 0; }
 .flow details > :not(summary) { margin-block: .5rem; }
 .flow .button { white-space: normal; min-height: 40px; height: auto; }
+
+@layer components {
+  .board-settings fieldset, .table-editor fieldset {
+    margin: 0; padding: 0; border: 0; min-width: 0;
+  }
+  .board-settings fieldset + fieldset { border-top: 1px solid var(--rule); }
+  .board-settings legend {
+    float: left; width: 100%; padding: 0; margin-bottom: 6px;
+    font-size: .95rem; font-weight: 620;
+  }
+  .board-settings fieldset + fieldset legend { padding-top: 16px; }
+  .board-settings p, .table-editor fieldset > p {
+    font-size: .84rem; line-height: 1.5; margin: 4px 0 0; color: var(--muted);
+  }
+  .board-settings p[role=alert] { color: var(--danger); }
+  .choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); clear: both; }
+  .feature-choice {
+    display: flex; align-items: center; gap: 10px; min-height: 36px;
+    cursor: pointer; font-size: .9rem; font-weight: 480;
+  }
+  .dialog :is(.feature-choice, .sheet-scroll) input[type=checkbox] {
+    width: 18px; height: 18px; margin: 0; accent-color: var(--action); flex-shrink: 0;
+  }
+  .task-editor.dialog:has(.no-description) {
+    width: min(640px, calc(100vw - 24px)); height: auto; max-height: 92dvh;
+  }
+  .task-editor-body.no-description { grid-template-columns: minmax(0, 1fr); }
+  .no-description :is(.task-editor-details, .task-editor-footer) { grid-column: 1; border-left: none; }
+  .add-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+  .add-actions .add-card { flex: 1 0 auto; width: auto; }
+  .table-preview { display: grid; width: 100%; gap: 8px; font-size: .8rem; }
+  .table-summary, .column-total {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+    font-size: .82rem; font-weight: 550; color: var(--muted);
+  }
+  .table-summary svg { color: var(--tone); }
+  .table-summary strong, .column-total strong, .sheet-tools strong {
+    margin-left: auto; font-variant-numeric: tabular-nums; color: var(--ink);
+  }
+  .column-total { padding: 0 10px 10px; }
+  .mini-grid {
+    display: grid; width: 100%; font-variant-numeric: tabular-nums;
+    border: 1px solid var(--rule); border-radius: 4px; overflow: hidden;
+  }
+  .mini-grid > * { padding: 5px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-grid > strong { font-weight: 570; background: var(--recess); }
+  .mini-grid > span { border-top: 1px solid var(--rule); }
+  .table-dialog.dialog { width: min(900px, calc(100% - 24px)); }
+  .table-dialog .dialog-header h2 { overflow-wrap: anywhere; }
+  .dialog .table-editor, .table-editor fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .sheet-title { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
+  .table-editor select {
+    background: var(--surface); color: var(--ink); border: 1px solid var(--control);
+    font-size: .88rem; min-height: 40px; padding: 5px 8px; width: 100%;
+  }
+  .sheet-scroll { overflow: auto; max-height: 50dvh; border: 1px solid var(--rule); border-radius: 6px; }
+  .sheet-scroll table { width: 100%; border-spacing: 0; }
+  .sheet-scroll th { position: sticky; top: 0; z-index: 1; background: var(--recess); font-weight: 560; vertical-align: top; }
+  .sheet-scroll :is(td, th) { padding: 6px; text-align: center; }
+  .sheet-scroll td { border-top: 1px solid var(--rule); }
+  .sheet-scroll :is(td, th):not(:first-child) { border-left: 1px solid var(--rule); }
+  .sheet-scroll th[aria-label] { width: 48px; }
+  .sheet-field { display: flex; gap: 4px; align-items: center; min-width: 178px; margin-bottom: 6px; }
+  .sheet-tools, .sheet-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .sheet-footer .form-actions { margin: 0 0 0 auto; }
+  .sheet-scroll input:focus-visible { scroll-margin-top: 150px; }
+  .table-editor :disabled { opacity: 1; cursor: default; }
+  @media (max-width: 600px) {
+    .sheet-title { grid-template-columns: minmax(0, 1fr); }
+    .table-dialog.dialog > section { padding: 14px; }
+    .sheet-scroll th { position: relative; top: auto; }
+  }
+}

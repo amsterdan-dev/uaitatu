@@ -15,18 +15,11 @@ public sealed class PostgresState : IAsyncDisposable
         {
             Host = "db", Database = "uaitatu", Username = "uaitatu_app", SslMode = SslMode.Disable,
             Password = password
-        }.ConnectionString, true);
+        });
     }
 
-    public PostgresState(string connection) : this(connection, false) { }
-
-    private PostgresState(string connection, bool local)
+    private PostgresState(NpgsqlConnectionStringBuilder settings)
     {
-        var settings = new NpgsqlConnectionStringBuilder(connection);
-        if (string.IsNullOrWhiteSpace(settings.Host) || string.IsNullOrWhiteSpace(settings.Database) ||
-            string.IsNullOrWhiteSpace(settings.Username) || settings.Multiplexing || settings.NoResetOnClose ||
-            (settings.SslMode != SslMode.VerifyFull && !(local && settings.Host == "db" && settings.SslMode == SslMode.Disable)))
-            throw new InvalidOperationException("Confira o banco e a validação TLS.");
         settings.IncludeErrorDetail = false;
         settings.LogParameters = false;
         settings.Timeout = 10;
@@ -34,7 +27,7 @@ public sealed class PostgresState : IAsyncDisposable
         settings.Pooling = true;
         settings.MaxPoolSize = 8;
         source = NpgsqlDataSource.Create(settings.ConnectionString);
-        // The scheduler owns a session lock. Disconnecting must release it even after cancellation.
+        // The delivery worker owns a session lock. Disconnecting must release it even after cancellation.
         settings.Pooling = false;
         direct = settings.ConnectionString;
     }

@@ -7,11 +7,12 @@ namespace UaiTatu.Core;
 public sealed class WorkspaceException(string message) : Exception(message);
 
 public sealed record Card(string Id, int Order, string Title, string Description, string Tag,
-    string Assignee, string Priority, string Due, string? Reference = null);
+    string Assignee, string Priority, string Due, string? Reference = null, CardTable? Table = null);
 public sealed record Column(string Id, string Name, string Color, List<Card> Cards);
 public sealed record Board(string Id, string Name, string Color, string Description, List<Column> Columns)
 {
     public Workflow Flow { get; init; } = new();
+    public BoardFeatures Features { get; init; } = BoardFeatures.Original;
     public int Schema => 1;
 
     public static List<Column> DefaultColumns() =>
@@ -36,7 +37,8 @@ public sealed record Command(string Type, string? Board = null, string? Column =
     string? Description = null, string? Tag = null, string? Assignee = null,
     string? Priority = null, string? Due = null, string? Destination = null,
     string? Before = null, int? Delta = null, Guid? RequestId = null, AutomationRules? Automation = null,
-    string[]? Dependencies = null, string? Reason = null, string? Original = null);
+    string[]? Dependencies = null, string? Reason = null, string? Original = null,
+    BoardFeatures? Features = null, bool? IncludeCards = null, CardTable? Table = null);
 
 public static partial class Rules
 {
@@ -67,6 +69,7 @@ public static partial class Rules
     public static Card Validate(Card card)
     {
         Id(card.Id);
+        card.Table?.Validate();
         if (card.Order < 0 || card.Priority is not ("none" or "low" or "medium" or "high")
             || (card.Due != "" && !DateOnly.TryParseExact(card.Due, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)))
             throw new WorkspaceException("Confira a ordem, a prioridade e a data da tarefa.");

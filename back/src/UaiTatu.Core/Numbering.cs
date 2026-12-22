@@ -50,7 +50,7 @@ public sealed class Numbering
     {
         var index = new Numbering(prefix, 0, []);
         foreach (var board in boards.OrderBy(x => x.Id, StringComparer.Ordinal))
-            foreach (var card in board.Columns.SelectMany(x => x.Cards))
+            foreach (var card in board.Columns.SelectMany(x => x.Cards).Where(c => c.Table is null))
                 index.Assign(board.Id, card.Id);
         return index;
     }

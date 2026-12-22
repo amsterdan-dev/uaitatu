@@ -10,6 +10,11 @@ public sealed record AutomationRules(string Progress = "em-andamento", string Re
     Dictionary<string, string>? Destinations = null)
 {
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; init; }
+    public AutomationRules Copy() => this with
+    {
+        ProtectMove = ProtectMove?.ToArray(), ProtectClose = ProtectClose?.ToArray(),
+        Disabled = Disabled?.ToArray(), Destinations = Destinations?.ToDictionary(), Extra = Extra?.ToDictionary()
+    };
     public bool Allows(string action) => Enabled && Disabled?.Contains(action) != true;
     public void Validate(Board board)
     {

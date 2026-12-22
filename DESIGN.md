@@ -23,12 +23,18 @@ A vetorização com Potrace preserva cada composição. Os arquivos usam caminho
 
 O [terceiro SVG](front/src/tatu.svg) deriva do símbolo e separa as articulações. A paisagem da [Serra](front/src/Tatu.tsx) combina montanhas, árvore, sol e pássaros com cores próprias de cada tema. Ela ocupa a borda superior da entrada e o espaço livre da faixa de título. Quando faltar espaço, priorize a leitura e os controles. Os arquivos da marca interna permanecem no [arquivo histórico](docs/historico/identidade-interna/).
 
+### Quadros configuráveis
+
+Em 20/12/2026 o responsável escolheu um único fluxo de criação. [Configurar quadro](front/src/BoardSettings.tsx) agrupa escolhas por finalidade. A cópia explica o que será reproduzido antes da gravação. Na tarefa simples o editor ocupa só o espaço dos detalhes. Os filtros, a Lista e a aba Prazos seguem os campos ativos. Um quadro exclusivo de tabelas sem tarefas anteriores dispensa os controles próprios de tarefas.
+
+No Kanban, cada tabela mostra título, quantidade de linhas, até três campos e três linhas. O valor em reais pode ser destacado no cartão e somado na coluna. O editor dá nome a cada célula pelo campo e pela linha. Em largura reduzida a grade rola dentro do diálogo. Mudar a coluna pelo seletor oferece uma alternativa ao arraste. Veja o [roteiro de teclado e tela estreita](docs/testes/quadros.md).
+
 ### Leitura e ação
 
 - A [paleta](front/src/style.css) distingue página, superfície de apoio, cartão, texto e divisórias. Use Geist para controles e textos e Chivo para títulos, servidas localmente. Os controles têm raios curtos e os avatares são circulares.
 - Vermelho identifica marca, ação principal e visualização ativa. Erros trazem texto de recuperação e tom próprio. Verde confirma, âmbar pede atenção e azul marca o foco no tema claro. No escuro, o foco fica azul claro e os textos coloridos recebem mais luminosidade.
 - A cor de cada coluna vem do quadro. Repita o nome e o ícone nas tabelas. Mostre prioridade por bandeira e palavra, etiquetas por nome e responsáveis por iniciais e nome. Separe número da tarefa, título e metadados. A alternância de tema vale também para portais, Markdown e arraste.
-- A ação vermelha do quadro cria uma coluna. A de cada coluna cria uma tarefa na etapa escolhida. Os controles de criação exigem escrita. No celular, **Colunas** permite saltar pelo quadro.
+- A ação vermelha do quadro cria uma coluna. Cada coluna oferece **Adicionar tarefa**, **Adicionar tabela** ou ambas as ações, conforme a configuração. Os controles de criação exigem escrita. O menu **Colunas** permite saltar pelo quadro no celular e quando há etapas fora da tela no computador.
 - A preferência de tema continua em `notegit:theme`. Na primeira visita o navegador segue o sistema. A redução adicional usa `uaitatu:motion` com `off` ou `auto`. A redução do sistema sempre prevalece. Nenhuma preferência faz parte do Git do workspace.
 
 ### Ações do quadro
@@ -37,11 +43,17 @@ Em 19/12/2026, o responsável [substituiu a distribuição anterior](DECISOES.md
 
 Com **Encerradas** visível, os botões ultrapassavam a tela em celulares. Agora a faixa admite quebra de linha e, até 460 px nessa situação, o seletor de coluna fica compacto e conserva o nome acessível. O diálogo devolve o foco ao controle de origem ao cancelar. Após gravar, a coluna nova recebe o foco no Kanban, mesmo se antes estivesse fora da tela.
 
+Em 19/12/2026, o responsável pediu para retirar a barra horizontal sob o Kanban. Por delegação, a largura inicial de cada coluna passou a ter um teto de 280 px antes da distribuição do espaço livre. Assim, seis colunas cabem numa janela de 1920 px e quadros com poucas colunas ainda usam o espaço disponível. A rolagem nativa continua disponível dentro do quadro. A página, os menus e os diálogos conservam suas barras. [Como verificar a navegação](docs/testes/interface.md#navegar-sem-barra-horizontal).
+
 A revisão do aviso de merge substituiu a faixa lateral por fundo suave e contorno no tema. O texto e a ação do aviso permanecem. Verifique ambos os temas, a navegação com teclado e a confirmação de gravação no [manual](docs/testes/interface.md#criar-colunas-e-tarefas).
 
 ### Movimento
 
-A [API de animação do Motion](https://motion.dev/docs/animate) conduz o passo, o mergulho, o reaparecimento, as transições de visualização e a entrada de diálogos. O tatu reage à chegada na paisagem e ao ponteiro. No Kanban, uma pausa de 420 ms sobre uma tarefa ou com foco visível pode iniciar uma visita. A figura aparece na borda superior, fareja, mergulha e pode sair na primeira tarefa visível de uma coluna vizinha. Depois de uma mudança de posição confirmada, pode visitar o destino. Não há ciclo permanente. Rolagem, digitação, clique e mudança de preferência interrompem o passeio.
+**Passeio autônomo em 19/12/2026.** Pela [decisão do responsável](DECISOES.md#passeio-do-mascote), o tatu da serra é o mesmo que visita as tarefas. A entrada mantém a caminhada e o farejo. No Kanban, depois de 3,5 a 5,7 segundos parado, ele recolhe as patas, dobra cabeça e cauda, fecha a carapaça e rola na direção da saída. As placas curvas da bola usam a mesma cor da marca. A figura encolhe, fica oculta por 180 ms e se abre no destino.
+
+O sorteio de cartão considera bordas superiores visíveis de colunas que cabem na área do quadro. Ao sair da serra, o lado é sorteado separadamente. A caminhada de 24 px foi **substituída** a pedido do responsável em 19/12/2026. O tatu atravessa toda a largura útil antes de se enrolar. Se surge à esquerda, caminha até a direita, vira, descansa e depois rola para a esquerda. Se surge à direita, faz o inverso. A repetição do canto de chegada foi **substituída** em 19/12/2026 pela [alternância entre colunas](DECISOES.md#alternância-entre-colunas). A bola alcança a extremidade antes de sumir. Ao rolar para a direita, reaparece na esquerda do próximo cartão e caminha para a direita. Na saída seguinte, rola para a esquerda e reaparece pela direita. Se faltar destino ou se reencontrar um cartão de onde já saiu, volta à serra após o repouso. Sem cartões, a paisagem permanece em repouso. O [manual](docs/testes/interface.md#passeio-do-mascote) cobre a pausa por interação, a redução de movimento e o caso em que a paisagem fica oculta.
+
+**Substituída em 19/12/2026.** A versão de 18/12/2026 usava as reações descritas a seguir. A [API de animação do Motion](https://motion.dev/docs/animate) conduz o passo, o mergulho, o reaparecimento, as transições de visualização e a entrada de diálogos. O tatu reage à chegada na paisagem e ao ponteiro. No Kanban, uma pausa de 420 ms sobre uma tarefa ou com foco visível pode iniciar uma visita. A figura aparece na borda superior, fareja, mergulha e pode sair na primeira tarefa visível de uma coluna vizinha. Depois de uma mudança de posição confirmada, pode visitar o destino. Não há ciclo permanente. Rolagem, digitação, clique e mudança de preferência interrompem o passeio.
 
 A pesquisa incluiu o [avatar de formulário de Darin Senneff](https://codemyui.com/signup-password-field-reaction-yeti-mascot-login-form/) e a [mascote que reage às opções de entrega em Rive](https://rive.app/marketplace/23165-43475-target-dog-interactive-delivery-options-ui/). A ideia aproveitada foi relacionar a pose ao evento. Usamos o desenho do responsável e o Motion já presente no front. O [Impeccable](https://github.com/pbakaus/impeccable) orientou a revisão de hierarquia, contraste e movimento em uma ferramenta de uso diário.
 

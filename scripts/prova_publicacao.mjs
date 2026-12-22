@@ -1,12 +1,10 @@
 import { createHmac } from 'node:crypto'
 import { get } from 'node:https'
 
-const origin = process.argv[2]
-const cloud = origin !== 'https://localhost'
-const front = 'http://127.0.0.1:' + (cloud ? '8080' : '3001')
-const api = cloud ? 'http://127.0.0.1:8081' : 'http://back:8080'
+const origin = 'https://localhost'
+const front = 'http://127.0.0.1:3001'
+const api = 'http://back:8080'
 const hook = '/api/github/events'
-const poll = '/internal/poll'
 function check(ok, label) {
   if (!ok) throw new Error('Falha: ' + label)
 }
@@ -17,8 +15,6 @@ async function request(url, expected, options = {}) {
 }
 check((await (await request(front + '/', 200)).text()).includes('Entrar com GitHub'), 'entrada')
 await request(api + '/health', 200)
-await request(api + poll, 404, { method: 'POST' })
-await request(front + poll, 404, { method: 'POST' })
 await request(front + '/api/session', 404)
 const start = origin => request(front + '/auth/github/start', 303, { method: 'POST', headers: { origin } })
 const response = await start(origin)
@@ -35,20 +31,12 @@ await request(front + hook, 401, { method: 'POST', headers, body: bytes + ' ' })
 await request(front + hook, 401, { method: 'POST', body: bytes })
 await request(front + hook, 413, { method: 'POST', headers, body: 'x'.repeat(262145) })
 await request(front + hook + '?q=1', 404, { method: 'POST', headers, body: bytes })
-if (cloud) {
-  const worker = 'http://poll:8080'
-  await request(worker + '/health', 200)
-  await request(worker + '/api/session', 404)
-  await request(worker + hook, 404, { method: 'POST' })
-  await request(worker + poll, 204, { method: 'POST' })
-} else {
-  const ca = Buffer.from('CERT_FICTICIO', 'base64')
-  await new Promise((resolve, reject) => {
-    get({ hostname: 'https', servername: 'localhost', headers: { Host: 'localhost' }, ca,
-      signal: AbortSignal.timeout(8000) }, res => {
-      check(res.statusCode === 200, 'Caddy HTTP ' + res.statusCode)
-      check(res.headers['referrer-policy'] === 'no-referrer', 'Caddy header')
-      res.resume().on('end', resolve)
-    }).on('error', reject)
-  })
-}
+const ca = Buffer.from('CERT_FICTICIO', 'base64')
+await new Promise((resolve, reject) => {
+  get({ hostname: 'https', servername: 'localhost', headers: { Host: 'localhost' }, ca,
+    signal: AbortSignal.timeout(8000) }, res => {
+    check(res.statusCode === 200, 'Caddy HTTP ' + res.statusCode)
+    check(res.headers['referrer-policy'] === 'no-referrer', 'Caddy header')
+    res.resume().on('end', resolve)
+  }).on('error', reject)
+})

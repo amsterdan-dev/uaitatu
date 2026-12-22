@@ -1015,7 +1015,7 @@ for (const [theme, width] of [['light', 1360], ['dark', 390]]) {
     await button('Voltar ao quadro').click()
     await card.hover()
     await delay(650)
-    assert.equal(await page.locator('.burrow').count(), 0)
+    assert.equal(await page.locator('.card-slot .tatu').count(), 0)
     await button(theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro').click()
     await page.reload({ waitUntil: 'networkidle' })
     assert.equal(await root.getAttribute('data-kb-theme'), theme === 'dark' ? 'light' : 'dark')
@@ -1023,31 +1023,165 @@ for (const [theme, width] of [['light', 1360], ['dark', 390]]) {
   })
 }
 
-test('o tatu atravessa a borda de duas tarefas sem escrever ou roubar o foco', async () => {
+async function advanceMascot(selector, limit = 60) {
+  const match = page.locator(selector)
+  for (let i = 0; i < limit; i++) {
+    await page.clock.runFor(120)
+    if (await match.count()) return
+  }
+  assert.fail('O mascote não chegou a ' + selector + '. Pose atual: ' + await page.locator('.tatu').getAttribute('data-pose'))
+}
+
+async function checkRestingCorner(task, actor) {
+  const edge = await task.boundingBox()
+  const atRest = await actor.boundingBox()
+  const left = await actor.getAttribute('data-side') === 'left'
+  const inset = left ? atRest.x - edge.x : edge.x + edge.width - atRest.x - atRest.width
+  assert.ok(inset >= 0 && inset <= 3, `Distância ao canto: ${inset}px`)
+  assert.ok(Math.abs(atRest.y + atRest.height - edge.y) < 4)
+  return atRest
+}
+
+for (const [draw, side, source, destination] of [
+  [.4999, 'left', 'Concluído', 'A fazer'],
+  [.5, 'right', 'A fazer', 'Concluído'],
+]) {
+  test(`mascote entra pelo canto ${side === 'left' ? 'esquerdo' : 'direito'}, alterna as colunas e volta à serra`, async () => {
+    await page.clock.install({ time: new Date('2026-12-19T12:00:00Z') })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open()
+    await create()
+    await move()
+    await column('Concluído').getByText(title).waitFor()
+    await create(2)
+    const first = column(source).locator('.task-card')
+    const actor = page.locator('.tatu')
+    await first.focus()
+    await first.hover()
+    await page.clock.pauseAt(new Date('2026-12-19T13:00:00Z'))
+    await page.evaluate(() => { Math.random = () => .5 })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await advanceMascot('.serra > .tatu[data-pose=walk]')
+    await advanceMascot('.serra > .tatu[data-pose=rest]')
+    await page.clock.runFor(1000)
+    assert.equal(await page.locator('.card-slot .tatu').count(), 0)
+    await page.evaluate(value => {
+      const draws = [value < .5 ? .75 : .25, value]
+      Math.random = () => draws.shift() ?? .5
+    }, draw)
+    await advanceMascot('.serra > .tatu[data-pose=curl]')
+    await advanceMascot('.serra > .tatu[data-pose=roll]')
+    assert.equal(await actor.locator('.tatu-ball').evaluate(el => getComputedStyle(el).opacity), '1')
+    await advanceMascot('.serra > .tatu[data-pose=away]')
+    await advanceMascot('.card-slot > .tatu[data-pose=unroll]')
+    await advanceMascot('.card-slot > .tatu[data-pose=walk]')
+    assert.equal(await actor.getAttribute('data-side'), side)
+    const edge = await first.boundingBox()
+    const start = (await actor.boundingBox()).x
+    await page.clock.runFor(1800)
+    const middle = await actor.boundingBox()
+    assert.equal(await actor.getAttribute('data-pose'), 'walk')
+    assert.ok(middle.x > edge.x + edge.width * .2 && middle.x < edge.x + edge.width * .8)
+    await advanceMascot('.card-slot > .tatu[data-pose=rest]')
+    assert.equal(await actor.count(), 1)
+    assert.equal(await column(source).locator('.tatu').count(), 1)
+    assert.equal(await actor.getAttribute('data-side'), side === 'left' ? 'right' : 'left')
+    assert.equal(await actor.getAttribute('aria-hidden'), 'true')
+    assert.equal(await actor.evaluate(el => getComputedStyle(el).pointerEvents), 'none')
+    const atRest = await checkRestingCorner(first, actor)
+    const sign = side === 'left' ? -1 : 1
+    assert.ok((start - atRest.x) * sign >= edge.width - atRest.width - 6)
+    await page.clock.runFor(2000)
+    assert.deepEqual(await actor.boundingBox(), atRest)
+    for (const [target, heading] of [[destination, sign], [source, -sign]]) {
+      const before = await actor.boundingBox()
+      await advanceMascot('.card-slot > .tatu[data-pose=roll]')
+      await page.clock.runFor(370)
+      assert.ok(((await actor.boundingBox()).x - before.x) * heading > 15)
+      assert.ok(await actor.locator('.tatu-ball').evaluate((el, dir) => parseFloat(el.style.rotate) * dir > 0, heading))
+      // The ball must still be visible as it reaches the far edge.
+      let crossed = false
+      for (let tick = 0; tick < 30 && !crossed; tick++) {
+        await page.clock.runFor(20)
+        crossed = await actor.evaluate((el, { before, heading }) => {
+          const slot = el.parentElement.getBoundingClientRect()
+          const ball = el.getBoundingClientRect()
+          const dx = ball.x + ball.width / 2 - before.x - before.width / 2
+          return Number(el.style.opacity) > .85 && dx * heading >= slot.width - before.width - 5
+        }, { before, heading })
+      }
+      assert.ok(crossed, 'A bola sumiu antes da borda')
+      await advanceMascot('.card-slot > .tatu[data-pose=walk]')
+      assert.equal(await column(target).locator('.tatu').count(), 1)
+      assert.equal(await actor.getAttribute('data-side'), heading > 0 ? 'left' : 'right')
+      const task = column(target).locator('.task-card')
+      const arrival = await actor.boundingBox()
+      const box = await task.boundingBox()
+      assert.ok((arrival.x - before.x) * heading > 0)
+      const inset = heading > 0 ? arrival.x - box.x : box.x + box.width - arrival.x - arrival.width
+      assert.ok(inset >= 0 && inset < 4)
+      await advanceMascot('.card-slot > .tatu[data-pose=rest]')
+      assert.equal(await actor.getAttribute('data-side'), heading > 0 ? 'right' : 'left')
+      await checkRestingCorner(task, actor)
+    }
+    await advanceMascot('.serra > .tatu[data-pose=unroll]', 70)
+    assert.ok(await first.evaluate(el => el === document.activeElement))
+    await advanceMascot('.card-slot > .tatu[data-pose=walk]', 85)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    // The browser delivers matchMedia's change event outside the simulated clock.
+    await page.locator('.serra > .tatu[data-pose=rest]').waitFor({ state: 'attached' })
+    await page.clock.runFor(9000)
+    assert.equal(await page.locator('.serra > .tatu[data-pose=rest]').count(), 1)
+    assert.equal(api.requests.length, 3)
+  })
+}
+
+test('mascote ignora hover e foco, respeita o editor e para ao sair do Kanban', async () => {
+  await page.clock.install({ time: new Date('2026-12-19T12:00:00Z') })
   await open()
   await create()
-  await move()
+  const task = column('A fazer').locator('.task-card')
+  await task.focus()
+  await task.hover()
+  await delay(700)
+  assert.equal(await page.locator('.card-slot .tatu, .burrow').count(), 0)
+  await task.click()
+  await page.getByRole('dialog').waitFor()
+  await page.clock.runFor(14000)
+  assert.equal(await page.locator('.card-slot .tatu').count(), 0)
+  await page.keyboard.press('Escape')
+  await button('Lista').click()
+  await page.clock.runFor(12000)
+  assert.equal(await page.locator('.serra > .tatu[data-pose=rest]').count(), 1)
+  assert.equal(api.requests.length, 1)
+})
+
+test('mascote no celular visita só o cartão visível e não desloca o quadro', async () => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.clock.install({ time: new Date('2026-12-19T12:00:00Z') })
+  await open()
+  await create()
+  await move(true)
   await column('Concluído').getByText(title).waitFor()
-  await button('Adicionar tarefa em A fazer').click()
-  await page.getByRole('textbox', { name: 'Título' }).fill('Segunda tarefa')
-  await button('Criar tarefa').click()
-  const first = column('A fazer').locator('.task-card')
-  const second = column('Concluído').locator('.task-card')
-  await first.focus()
-  await first.hover()
-  const actor = page.locator('.burrow[aria-hidden="true"]')
-  await actor.waitFor()
-  const initial = (await actor.boundingBox()).x
-  assert.equal(await actor.evaluate(element => getComputedStyle(element).pointerEvents), 'none')
-  await page.locator('.burrow[data-pose=dive]').waitFor()
-  await page.waitForFunction(x => {
-    const traveller = document.querySelector('.burrow')
-    return traveller && traveller.getBoundingClientRect().x !== x
-  }, initial)
-  assert.ok((await actor.boundingBox()).x > (await second.boundingBox()).x)
-  assert.equal(await first.evaluate(element => element === document.activeElement), true)
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await actor.waitFor({ state: 'detached' })
+  await create(2)
+  const board = page.getByRole('region', { name: 'Quadro Kanban' })
+  const left = await board.evaluate(el => el.scrollLeft)
+  await advanceMascot('.card-slot > .tatu[data-pose=rest]', 95)
+  assert.equal(await column('A fazer').locator('.tatu[data-pose=rest]').count(), 1)
+  await checkRestingCorner(column('A fazer').locator('.task-card'), page.locator('.tatu'))
+  assert.equal(await board.evaluate(el => el.scrollLeft), left)
+  await button('Colunas · Ir para coluna').click()
+  await page.getByRole('menuitem', { name: 'Concluído', exact: true }).click()
+  await column('Concluído').locator('[data-column-header]:focus').waitFor()
+  const right = await board.evaluate(el => el.scrollLeft)
+  assert.ok(right > left)
+  await advanceMascot('.card-slot > .tatu[data-pose=rest]', 95)
+  assert.equal(await column('Concluído').locator('.tatu[data-pose=rest]').count(), 1)
+  await checkRestingCorner(column('Concluído').locator('.task-card'), page.locator('.tatu'))
+  assert.equal(await board.evaluate(el => el.scrollLeft), right)
+  await column('Concluído').getByText(title).click()
+  await page.getByRole('dialog').waitFor()
+  assert.equal(await page.locator('.card-slot .tatu').count(), 0)
   assert.equal(api.requests.length, 3)
 })
 
@@ -1064,7 +1198,7 @@ test('preferência de movimento persiste e permite usar o quadro com cores forç
   await create()
   await column('A fazer').getByText(title).hover()
   await delay(700)
-  assert.equal(await page.locator('.burrow').count(), 0)
+  assert.equal(await page.locator('.card-slot .tatu').count(), 0)
   await button('GitHub · Repositório e acesso').click()
   assert.equal(await motion.isChecked(), true)
   await motion.uncheck()
@@ -1468,6 +1602,46 @@ test('Nova coluna no cabeçalho abre pelo teclado e leva o foco à coluna criada
   assert.equal(api.requests.length, 2)
 })
 
+test('Kanban sem barra horizontal mostra seis colunas na tela ampla e mantém acesso às demais', async () => {
+  const repo = api.recovery = { status: 'active', actions: [] }
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1920, height: 950 })
+  await open('recuperado')
+  const board = page.getByRole('region', { name: 'Quadro Kanban' })
+  const jump = button('Colunas · Ir para coluna')
+  const columns = repo.state.boards[0].columns
+  const add = n => columns.push({ id: 'etapa-' + n, name: 'Etapa ' + n, color: 'blue', cards: [] })
+  for (let n = 3; n <= 6; n++) add(n)
+  await button('Atualizar do Git').click()
+  await column('Etapa 6').waitFor()
+  for (const width of [1920, 2400]) {
+    await page.setViewportSize({ width, height: 950 })
+    assert.ok(await board.evaluate(el => el.scrollWidth === el.clientWidth))
+    assert.ok(await jump.isHidden())
+  }
+
+  add(7)
+  await button('Atualizar do Git').click()
+  await column('Etapa 7').waitFor()
+  await jump.waitFor()
+  for (const width of [2400, 1360, 390]) {
+    await page.setViewportSize({ width, height: 850 })
+    assert.ok(await board.evaluate(el => el.scrollWidth > el.clientWidth &&
+      getComputedStyle(el).scrollbarWidth === 'none' && getComputedStyle(el).overflowX === 'auto' &&
+      document.documentElement.scrollWidth <= innerWidth))
+    assert.ok(await jump.isVisible())
+  }
+  await page.setViewportSize({ width: 1360, height: 850 })
+  await board.press('ArrowRight')
+  await page.waitForFunction(() => document.querySelector('.kanban').scrollLeft > 0)
+  await jump.click()
+  await page.getByRole('menuitem', { name: 'Etapa 7' }).click()
+  await column('Etapa 7').locator('[data-column-header]:focus').waitFor()
+  const last = await column('Etapa 7').boundingBox()
+  assert.ok(last.x >= 0 && last.x + last.width <= 1360)
+  assert.equal(api.requests.length, 0)
+})
+
 test('ações de coluna com tarefas encerradas cabem no celular e respeitam o limite', async () => {
   const repo = api.recovery = { status: 'active', actions: [] }
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
@@ -1504,4 +1678,109 @@ test('ações de coluna com tarefas encerradas cabem no celular e respeitam o li
   await button('Ações do quadro').click()
   assert.ok(await page.getByRole('menuitem', { name: limit }).isDisabled())
   assert.equal(api.requests.length, 1)
+})
+
+async function boardAction(name) {
+  await button('Ações do quadro').click()
+  await page.getByRole('menuitem', { name, exact: true }).click()
+  await page.getByRole('dialog', { name, exact: true }).waitFor()
+}
+
+test('recursos do quadro simplificam a tarefa, os filtros e a lista', async () => {
+  await open()
+  await boardAction('Configurar quadro')
+  await audit('configurações')
+  const option = name => page.getByRole('checkbox', { name, exact: true })
+  for (const name of ['Descrição', 'Responsável', 'Prioridade', 'Prazo', 'Etiqueta', 'Fluxo avançado de tarefas'])
+    await option(name).uncheck()
+  await option('Tarefas').uncheck()
+  assert.ok(await button('Salvar configurações').isDisabled())
+  await option('Tarefas').check()
+  await button('Salvar configurações').click()
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  assert.equal(await button('Filtros').count(), 0)
+  assert.equal(await page.getByText('Prazos', { exact: true }).count(), 0)
+  await page.setViewportSize({ width: 390, height: 780 })
+  await button('Adicionar tarefa em A fazer').click()
+  assert.equal(await page.locator('.task-editor-writing').count(), 0)
+  assert.equal(await page.locator('.task-editor-details dt').count(), 1)
+  await page.getByRole('textbox', { name: 'Título' }).fill('Estudar')
+  await button('Criar tarefa').click()
+  await column('A fazer').getByText('Estudar').waitFor()
+  assert.equal(api.requests[1].priority, 'none')
+  await page.getByText('Lista', { exact: true }).click()
+  assert.equal(await page.locator('.task-table th').count(), 2)
+})
+
+test('recursos do quadro permitem tabelas, valores em reais, busca e movimentação', async () => {
+  await open()
+  await boardAction('Configurar quadro')
+  await page.getByLabel('Tabelas', { exact: true }).check()
+  await page.getByLabel('Tarefas', { exact: true }).uncheck()
+  await button('Salvar configurações').click()
+  await button('Adicionar tabela em A fazer').click()
+  assert.equal(await page.locator('.add-card').filter({ hasText: 'Adicionar tarefa' }).count(), 0)
+  await page.getByLabel('Título da tabela').fill('Compras')
+  await button('Adicionar linha').click()
+  await button('Remover linha 2').click()
+  await button('Adicionar campo').click()
+  await button('Remover campo 2').click()
+  await button('Adicionar campo').click()
+  await page.getByLabel('Nome do campo 2').fill('Preço')
+  await page.getByLabel('Tipo do campo 2').selectOption('money')
+  await button('Adicionar campo').click()
+  await page.getByLabel('Nome do campo 3').fill('Pago')
+  await page.getByLabel('Tipo do campo 3').selectOption('check')
+  await audit('nova tabela')
+  await page.getByLabel('Item, linha 1').fill('Pão')
+  await page.getByLabel('Preço, linha 1').fill('10,10')
+  await page.getByLabel('Pago, linha 1').check()
+  await button('Adicionar linha').click()
+  await page.getByLabel('Item, linha 2').fill('Suco')
+  await page.getByLabel('Preço, linha 2').fill('2,222')
+  await button('Criar tabela').click()
+  await page.getByText(/Confira Preço na linha 2/).waitFor()
+  await page.getByLabel('Preço, linha 2').fill('2,20')
+  await button('Criar tabela').click()
+  await column('A fazer').getByText('Compras').waitFor()
+  assert.deepEqual(api.requests[1].table.rows, [['Pão', '10.10', 'true'], ['Suco', '2.20', '']])
+  assert.match(await page.locator('.column-total').innerText(), /12,30/)
+  await page.getByLabel('Buscar cartões').fill('suco')
+  await column('A fazer').getByText('Compras').click()
+  await page.setViewportSize({ width: 360, height: 760 })
+  const dialog = page.getByRole('dialog')
+  const overflow = await dialog.evaluate(el => el.scrollWidth - el.clientWidth)
+  assert.ok(overflow <= 1, 'Excesso horizontal no diálogo em px ' + overflow)
+  await audit('tabela em tela estreita')
+  assert.ok(await page.getByLabel('Pago, linha 1').isChecked())
+  await page.getByLabel('Preço, linha 1').fill('12')
+  await dialog.getByRole('combobox', { name: 'Coluna', exact: true }).selectOption('concluido')
+  await button('Salvar tabela').click()
+  await column('Concluído').getByText('Compras').waitFor()
+  assert.match(await page.locator('.column-total').innerText(), /14,20/)
+})
+
+test('recursos do quadro admitem os dois cartões e cópia com ou sem conteúdo', async () => {
+  await open()
+  await create()
+  await boardAction('Configurar quadro')
+  await page.getByLabel('Tabelas', { exact: true }).check()
+  await button('Salvar configurações').click()
+  await button('Adicionar tabela em A fazer').click()
+  await page.getByLabel('Título da tabela').fill('Materiais')
+  await button('Criar tabela').click()
+  await column('A fazer').getByText('Materiais').waitFor()
+  for (const [name, include] of [['Cópia cheia', true], ['Cópia vazia', false]]) {
+    await boardAction('Copiar quadro')
+    if (include) await audit('copiar quadro')
+    await page.getByLabel('Nome da cópia').fill(name)
+    const toggle = page.getByLabel('Incluir cartões ativos')
+    assert.equal(await toggle.isChecked(), false)
+    if (include) await toggle.check()
+    await button('Copiar quadro').click()
+    await page.getByRole('heading', { name, exact: true }).waitFor()
+    assert.equal(await column('A fazer').locator('.task-card').count(), include ? 2 : 0)
+    assert.equal(await column('A fazer').locator('.add-card').count(), 2)
+    assert.equal(api.requests.at(-1).includeCards, include)
+  }
 })

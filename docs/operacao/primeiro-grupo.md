@@ -1,6 +1,6 @@
 # Primeiro grupo do UaiTatu
 
-**Avaliação de 19/12/2026. Entrada pública pausada.** Mantemos zero novas liberações. O número de workspaces sustentáveis ainda é desconhecido. A [escolha do Cloud Run](../../DECISOES.md#cloud-run-e-futura-vps) substituiu a exigência inicial de custo zero. Ainda falta medir e aprovar o custo de operação. A avaliação não alterou instalações, credenciais, repositórios do GitHub ou vagas existentes.
+**Avaliação de 19/12/2026. Entrada pública pausada.** Mantemos zero novas liberações. A [Hostinger KVM 2](../../DECISOES.md#escolha-da-hostinger-kvm-2) é a hospedagem escolhida. A capacidade e o custo de operação ainda serão medidos e avaliados. A escolha não altera instalações, credenciais, repositórios do GitHub ou vagas existentes.
 
 ## Revisão dos oito critérios
 
@@ -59,19 +59,18 @@ Em 19/12/2026 a [medição local com acesso remoto](../../MANUTENCAO.md#hospedag
 
 ## Hospedagem examinada em 19/12/2026
 
-**Triagem histórica com teto zero.** A [configuração atual](../testes/cloud-run.md) usa uma chamada agendada para o processamento com o navegador fechado. Inclua também o banco, a rede, os segredos, o agendador, as imagens, os registros e as cópias na estimativa.
+**Triagem histórica com teto zero.** As opções abaixo foram avaliadas antes da escolha da VPS. A [configuração atual](../testes/vps.md) usa o temporizador da API para consultar entregas com o navegador fechado. Confira o total contratado, a renovação, o domínio, o tráfego e as cópias externas. Meça o uso dos demais projetos caso compartilhem a máquina.
 
 | Opção | Evidência do fornecedor | Avaliação |
 | --- | --- | --- |
 | [Render gratuito](https://render.com/docs/free) | 750 horas mensais por workspace, suspensão após 15 minutos sem tráfego de entrada e disco local efêmero. | Os dois serviços separados sempre ativos pediriam 1.488 horas no pior mês. A suspensão interrompe a consulta independente de eventos e o disco local perde o estado operacional. Descartado nesse arranjo. |
-| [Cloud Run](https://docs.cloud.google.com/run/docs/configuring/billing-settings) | CPU por requisição não sustenta a consulta contínua em repouso. A cobrança por instância considera o ciclo de vida. Mesmo o [limite de gastos](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps) pode ser aplicado com atraso e gerar excedente cobrado. | Falta garantia de custo máximo zero para todo o conjunto, inclusive armazenamento e rede. Descartado nesse arranjo. |
 | [Oracle Cloud Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) | A1 ARM com 1.500 horas de OCPU e 9.000 GB-h por mês, armazenamento em bloco de 200 GB incluindo inicialização e saída de 10 TB por mês. Há risco de indisponibilidade regional e retomada por ociosidade em sete dias. [Condições da conta e do período de teste](https://www.oracle.com/cloud/free/faq/). | Candidata para investigação, sem contratação. Uma VM com 2 OCPUs e 6 GB por 744 h usaria 1.488 horas de OCPU e 4.464 GB-h. Sobram só 12 horas de OCPU para sobreposição no mês. Conferir recursos já usados, conta sem migração paga, ARM, TLS, cópias e recuperação após retomada. |
 
 Por [delegação](../../DECISOES.md#hospedagem-privada-para-medir-a-etapa-4), a Oracle foi a primeira candidata ao [ensaio privado](../testes/hospedagem.md#ensaio-na-oracle-cloud). O [adiamento da implantação](../../DECISOES.md#adiamento-da-implantação-externa) suspendeu essa investigação. As cotas podem mudar. Revalidar antes de criar recursos. Não contar créditos promocionais, disponibilidade de uma máquina pessoal ou um túnel temporário como serviço contínuo. Uma VM isolada é ponto único de falha. A cópia do Git do participante não recupera a fila, os vínculos ou o diário do UaiTatu.
 
 ## Saída do provedor
 
-A [direção do produto](../../DECISOES.md#cloud-run-e-futura-vps) prevê uma VPS da Hostinger quando houver orçamento. A data de migração está aberta. Mantenha o ambiente local independente de APIs exclusivas de hospedagem. O [roteiro de portabilidade](../testes/mudanca-servidor.md) já passou entre volumes locais com dados fictícios. Falta demonstrar a recuperação externa entre máquinas. Conta, preço e capacidade da VPS futura serão avaliados na época da contratação.
+A [direção do produto](../../DECISOES.md#escolha-da-hostinger-kvm-2) mantém a recuperação em outra máquina. O [roteiro de portabilidade](../testes/mudanca-servidor.md) já passou entre volumes locais com dados fictícios. Para a VPS, use a [restauração do PostgreSQL](../testes/vps.md#recuperar-em-outra-vps). Falta demonstrar a recuperação externa entre máquinas.
 
 ## Condições para voltar a avaliar vagas
 
