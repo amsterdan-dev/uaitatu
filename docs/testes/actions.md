@@ -28,7 +28,7 @@ O [seletor](../../scripts/selecionar_ci.py) soma as necessidades de todos os arq
 | Contrato, API, núcleo, infraestrutura compartilhada, seletor ou caminho desconhecido | Suíte completa. |
 | Execução manual, tag `v*`, primeiro envio, envio forçado ou histórico incerto | Suíte completa. |
 
-A API e o núcleo contêm tipos compartilhados com o navegador. Por precaução, entram integralmente no grupo de contrato, junto com `FORMATO.md` e sua cópia, serialização Markdown, arquivos de workspace, `model.ts`, servidor do front e rotas de autenticação e eventos. O grupo compartilhado inclui Dockerfiles, Compose, `ops/`, configuração central do .NET e o workflow. Confira a lista exata no seletor sempre que criar uma nova fronteira entre o back e o front.
+A API e o núcleo contêm tipos compartilhados com o navegador. Por precaução, entram integralmente no grupo de contrato, junto com `FORMATO.md` e sua cópia, serialização Markdown, arquivos de workspace, `model.ts`, servidor do front e rotas de autenticação e eventos. O grupo compartilhado inclui Dockerfiles, `docker-bake.hcl`, Compose, `ops/`, configuração central do .NET e o workflow. Confira a lista exata no seletor sempre que criar uma nova fronteira entre o back e o front.
 
 ## Verificar no GitHub
 
@@ -70,6 +70,32 @@ Em caso de diferença, releia o primeiro erro, execute em série e confirme o is
 2. No GitHub, reutilize os registros de uma execução completa sempre que possível. Para uma medição autorizada do cache, compare o envio que preencheu os dois escopos à execução manual normal na **mesma revisão** da `main`. Sem uma primeira execução vazia, use **Run workflow → Refazer as imagens sem reutilizar camadas** para desativar a importação e forçar o build. A execução manual não alimenta o cache. PRs e tags também usam somente leitura. Cada solicitação cria trabalho público e pode consumir minutos no privado.
 3. Leia o log do Bake. Distingua cache ausente, exportação e camadas marcadas `CACHED`. Espere uma única execução de `npm run build` no estágio `publish`, nova auditoria no estágio `audit` quando houver suíte .NET, tipagem e testes executados fora do cache. A prova de integração usa as imagens carregadas no executor. Verifique os totais, o primeiro erro e os tempos de cada etapa. Meça o trabalho entre `started_at` e `completed_at` e arredonde os minutos uma única vez. Registre separadamente a duração do Chromium e o tempo total. A [aula 41](../curso/41-tempo-da-suite.md) traz um exercício.
 4. Se a gravação do cache falhar, o build ainda pode passar. Não marque a próxima medição como aquecida sem confirmar as camadas. Se houver erro de leitura, faça uma prova manual sem cache. Se o problema persistir, investigue o Dockerfile, as versões travadas e a primeira falha. Pare a entrega diante de perda de cobertura ou vazamento de estado. Para recuar, restaure em conjunto workflow, Bake, Dockerfiles, Compose, suíte e testes de seleção da versão aprovada. O retorno à [versão da aula 40](https://github.com/caranguejo-mg/uaitatu/tree/ac2650eae35a3976d7987ae7b8942a50b35a9e4d) inclui o antigo Dockerfile do navegador.
+
+### Conferir os planos locais
+
+O bloco abaixo confere se a seleção de alvos produz exatamente as imagens que o Compose espera. Use a raiz do projeto com Python 3, Buildx e Compose. Espere três confirmações. Se alguma faltar, interrompa o envio. Corrija os nomes ou a política de cache antes de repetir a prova.
+
+```sh
+python3 -B - <<'PLANOS'
+import json, os, subprocess
+def ler(*args, **env):
+    return subprocess.check_output(["docker", *args], env=dict(os.environ, **env), text=True)
+
+imagens = set(ler("compose", "--env-file", "/dev/null", "-p", "uaitatu-ci-quadros",
+                  "-f", "compose.ui.yaml", "-f", "compose.quadros.yaml", "config", "--images").splitlines())
+for modo in ("off", "read", "write"):
+    for extras in (["front", "back"], ["front"], ["back"]):
+        alvos = ["ui", "git-local", *extras]
+        plano = json.loads(ler("buildx", "bake", "-f", "docker-bake.hcl", "--print", *alvos, CACHE_CI=modo))["target"]
+        assert set(plano) == set(alvos)
+        assert {plano[k]["tags"][0].split(":")[0] for k in ("ui", "git-local")} == imagens
+        assert {k for k, v in plano.items() if v.get("cache-to")} == ({"ui", "git-local"} if modo == "write" else set())
+        assert {k for k, v in plano.items() if v.get("cache-from")} == (set() if modo == "off" else set(alvos))
+    print("Planos conferidos", modo)
+PLANOS
+```
+
+Para conferir o efeito do cache do Docker em uma máquina de testes, execute `docker buildx bake -f docker-bake.hcl --no-cache --load --progress=plain` e repita sem `--no-cache`. Isso baixa pacotes e substitui as quatro etiquetas locais indicadas no plano. Antes, confirme que nenhum outro projeto depende delas. Mantenha `CACHE_CI` desligado. Confira a restauração inicial e as duas instalações do npm em cache na segunda passagem. O estágio `audit` e a compilação de `publish` do front devem aparecer nas duas. Os destinos são locais, sem envio a registro de imagens.
 
 ## Acompanhar o consumo
 

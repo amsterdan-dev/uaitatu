@@ -72,6 +72,24 @@ Em 22/12/2026 a [decisão de otimização](DECISOES.md#tempo-e-isolamento-da-su�
 - O [teste do Kanban](front/tests/browser/kanban.test.mjs) distribui os casos por ordem de registro. O Node isola os grupos em processos distintos. Cada grupo inicia o front uma vez e atende os casos em série. Portas internas 3001 e 4101 no primeiro, 3002 e 4102 no segundo. Não publique essas portas. O [simulador](front/tests/browser/fixture.mjs) encerra as conexões antes de renovar os dados. O teste com [Git local](front/tests/browser/quadros.test.mjs) continua em outro contêiner.
 - Para reproduzir ou investigar, siga o [manual](docs/testes/actions.md#medir-a-suíte-completa). A [aula 41](docs/curso/41-tempo-da-suite.md) compara os relatórios. Ao mudar a distribuição, confira também os casos gerados em laços, o encerramento dos processos, os dois temas e os eventos de saída da conta.
 
+#### Medição de 22/12/2026
+
+As duas execuções novas usaram [a mesma revisão](https://github.com/caranguejo-mg/uaitatu/commit/842b9e453d8a3aaa039115f7af4f122be5c033c1) em um executor Ubuntu padrão por execução. O tempo do trabalho exclui a fila e inclui a duração do Node. A preparação das imagens agora inclui toda a compilação do front. Antes parte dela estava na etapa do Chromium.
+
+| Execução completa | Trabalho | Minutos arredondados | Chromium simulado, só Node | Servidores iniciados nessa prova | Builds do Vite |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Antes](https://github.com/caranguejo-mg/uaitatu/actions/runs/51095784886) | 365 s | 7 | 198,63 s | 75 | 2 |
+| [Primeiro envio, cache vazio](https://github.com/caranguejo-mg/uaitatu/actions/runs/51103862190) | 395 s | 7 | 71,62 s | 2 | 1 |
+| [Execução manual, leitura do cache](https://github.com/caranguejo-mg/uaitatu/actions/runs/51105047230) | 207 s | 4 | 71,06 s | 2 | 1 |
+
+**Tempo e espaço.** O primeiro preenchimento levou 30 segundos a mais que a referência. O Bake levou 264 segundos, incluindo exportações parcialmente simultâneas. O repositório começou sem entradas e terminou com dois índices e aproximadamente 1,74 GB de cache, somando as camadas. Na leitura, o Bake levou 71 segundos e marcou 19 passos como `CACHED`, incluindo a restauração inicial do NuGet e as instalações npm do aplicativo e do navegador. O trabalho economizou 158 segundos (43,3%) em relação à referência. A auditoria e a compilação rodaram de novo. Nenhuma execução nova anexou artefatos. Um novo envio à `main` pode ter camadas para atualizar. O tempo da leitura é uma amostra, sem garantia para outros envios ou máquinas privadas.
+
+**Cobertura.** A comparação nominal dos relatórios das três execuções confirmou os mesmos 75 cenários, sem repetição, falha ou omissão. A revisão preservou as verificações de acessibilidade, acrescentou verificações de isolamento e passou a observar o cancelamento do backup no Chromium. Nas duas provas novas passaram 154 testes Python (cinco a mais), 256 .NET, 75 do navegador simulado e um com API e Git locais, além da tipagem e da compilação. São 486 aprovações no Actions. O teste de PostgreSQL marcado como ignorado na suíte comum passou localmente no [ensaio de publicação](scripts/ensaio_publicacao.py), junto com HTTPS, OAuth e webhook fictícios e restauração cifrada sem acesso à origem.
+
+**Prova local.** Em contêiner com duas CPUs, rede desativada e 512 MiB de memória compartilhada, o Node mediu 226,04 segundos antes, 157,10 segundos no modo novo em série e 124,39 segundos em dois grupos. Um ensaio preliminar com dois grupos na imagem anterior levou 189,09 segundos. A carga da máquina variou. O [comparador](scripts/comparar_interface.py) confirmou os 75 nomes nos dois modos finais e na referência. Passaram também o plano curto de cinco testes, `actionlint` 1.7.9 e as nove combinações dos três planos com imagens e três modos de cache. O Vite manteve o aviso de pacote acima de 500 kB. Não houve alteração em dependências, dados ou contas de laboratório.
+
+Na [prova de reconstrução](docs/testes/actions.md#conferir-os-planos-locais), preparar e carregar as quatro imagens com `--no-cache` levou 108,81 segundos localmente. Na repetição com cache local, foram 30,45 segundos. As duas instalações npm foram reaproveitadas. A compilação do Vite ocorreu uma vez em cada passagem e a auditoria do NuGet rodou nas duas. A opção manual remota de ignorar o cache foi conferida no plano e reproduzida localmente. A primeira execução remota começou sem entradas e gravou o cache.
+
 ## Onde procurar no código
 
 | Assunto | Arquivos e responsabilidades |
