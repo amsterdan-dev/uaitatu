@@ -12,11 +12,11 @@ Um **repositório** guarda arquivos e seu histórico. **Git** é a ferramenta qu
 
 | Repositório | Exemplo fictício | Se eu o copiar, o que levo? |
 | --- | --- | --- |
-| Do aplicativo | `autor/notegit` | Código do site, dependências declaradas e documentação interna. |
+| Do aplicativo | `autor/uaitatu` | Código do site, dependências declaradas e documentação interna. |
 | Do workspace | `equipe/trabalho` | Quadros, tarefas e o histórico que a equipe versionou ali. |
 | De um projeto vinculado | `equipe/loja` | Código do produto que a equipe desenvolve. O vínculo para automações é futuro. |
 
-Ter uma cópia do código do Notegit não recupera os cartões de uma equipe. A recuperação exige uma [cópia independente dos dados e de seu histórico](../../FORMATO.md#como-guardar-uma-cópia-com-o-histórico).
+Ter uma cópia do código do UaiTatu não recupera os cartões de uma equipe. A recuperação exige uma [cópia independente dos dados e de seu histórico](../../FORMATO.md#como-guardar-uma-cópia-com-o-histórico).
 
 ### Como ler um caminho
 

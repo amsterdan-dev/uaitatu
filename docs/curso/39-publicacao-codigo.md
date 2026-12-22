@@ -14,7 +14,7 @@ Uma execução de integração contínua reúne verificações repetíveis. Um e
 2. Leia [verificar.yml](../../.github/workflows/verificar.yml). Localize `push`, `pull_request` e `workflow_dispatch`. O primeiro observa a `main`, o segundo recebe propostas para ela e o terceiro permite execução manual. A regra `concurrency` evita manter duas execuções desatualizadas para a mesma referência.
 3. Reproduza o primeiro trabalho com `contents: read` e a ação oficial de checkout fixada por revisão, sem guardar credenciais no clone. Execute os testes em contêineres isolados após construir as imagens. Mantenha as chaves das Apps, os arquivos de ambiente e as cópias privadas fora do repositório.
 4. No segundo trabalho, execute o [Chromium com API simulada](../../compose.ui.yaml). Depois use o [complemento de Git local](../../compose.quadros.yaml) e devolva o código de saída do serviço `ui`. Observe por que a limpeza tem `if: always()`. O ambiente de teste precisa ser encerrado mesmo se uma asserção falhar.
-5. Em [Actions](https://github.com/caranguejo-mg/notegit/actions/workflows/verificar.yml), localize o commit que está estudando. Identifique a parte que usa dados simulados e a que realmente lê o Git. Confira também o [roteiro de recuperação](../testes/publicacao-codigo.md#recuperar-uma-prova-antiga).
+5. Em [Actions](https://github.com/caranguejo-mg/uaitatu/actions/workflows/verificar.yml), localize o commit que está estudando. Identifique a parte que usa dados simulados e a que realmente lê o Git. Confira também o [roteiro de recuperação](../testes/publicacao-codigo.md#recuperar-uma-prova-antiga).
 
 ## Por que uma compilação passa aqui e falha no GitHub?
 
@@ -24,11 +24,11 @@ O erro `NU1903` apontava para YamlDotNet, usado na leitura de YAML. A [versão c
 
 ## Quando o erro aparece só por um instante
 
-Na [primeira execução pública](https://github.com/caranguejo-mg/notegit/actions/runs/51085215844), abra o trabalho do Chromium e procure `tabela em tela estreita`. A auditoria com axe mediu contraste de 4,06 para 1 no texto de ajuda. Repetir a mesma leitura depois da abertura podia dar um resultado diferente. O fundo escuro atrás da janela aparecia durante a animação.
+Na [primeira execução pública](https://github.com/caranguejo-mg/uaitatu/actions/runs/51085215844), abra o trabalho do Chromium e procure `tabela em tela estreita`. A auditoria com axe mediu contraste de 4,06 para 1 no texto de ajuda. Repetir a mesma leitura depois da abertura podia dar um resultado diferente. O fundo escuro atrás da janela aparecia durante a animação.
 
 Em [enterSurface](../../front/src/Tatu.tsx), localize o deslocamento de 7 px. Em [kanban.test.mjs](../../front/tests/browser/kanban.test.mjs), encontre `getKeyframes()`. A prova verifica que há movimento e que todos os quadros mantêm a superfície opaca. Execute os [testes do quadro](../testes/quadros.md#provas-automáticas) e confira o resultado dos dois temas. Assim a reprodução independe de acertar um instante de uma animação de 220 ms.
 
-Compare com a [execução após a correção](https://github.com/caranguejo-mg/notegit/actions/runs/51086809569). Procure o teste de contraste entre os 75 casos da interface simulada. Em seguida, localize a etapa que criou um repositório Git descartável. Na execução anterior essa etapa havia sido pulada. A aprovação do teste simulado permite executar a prova de gravação e releitura. Se o GitHub pedir login para abrir os registros, use sua própria conta ou reproduza os comandos localmente.
+Compare com a [execução após a correção](https://github.com/caranguejo-mg/uaitatu/actions/runs/51086809569). Procure o teste de contraste entre os 75 casos da interface simulada. Em seguida, localize a etapa que criou um repositório Git descartável. Na execução anterior essa etapa havia sido pulada. A aprovação do teste simulado permite executar a prova de gravação e releitura. Se o GitHub pedir login para abrir os registros, use sua própria conta ou reproduza os comandos localmente.
 
 ## Prática sem enviar alterações
 
@@ -60,4 +60,4 @@ git show -s --format='%ae' "$anterior"
 
 A lista da branch mostra apenas o segundo endereço. A consulta direta ainda encontra o primeiro. Um link antigo em um evento do servidor também pode apontar para uma revisão fora da branch. Por isso o [manual](../testes/publicacao-codigo.md#conferir-o-histórico-exposto) inclui uma verificação sem login. Use somente o exemplo local nesta aula.
 
-**Atividade de conferência.** Compare o `id` e o `full_name` nos [metadados públicos](https://api.github.com/repos/caranguejo-mg/notegit) com o [registro da troca](../../MANUTENCAO.md#publicação-do-código-e-laboratório-permanente). O nome na URL é o mesmo que o projeto usava antes. O número identifica o novo repositório. É por esse motivo que a validação de um vínculo precisa conferir o ID mesmo quando o nome parece familiar.
+**Atividade de conferência.** Compare `id` e `full_name` nos [metadados públicos](https://api.github.com/repos/caranguejo-mg/uaitatu) com o [registro da troca](../../MANUTENCAO.md#publicação-do-código-e-laboratório-permanente) e o da [renomeação](../../MANUTENCAO.md#renomeação-do-repositório-para-uaitatu). Na recriação do projeto, o nome foi mantido e o ID mudou. Depois, ao renomear `notegit` para `uaitatu`, o ID permaneceu `1507270655`. Confira o resultado esperado, `caranguejo-mg/uaitatu`, e explique por que um vínculo precisa conferir o ID mesmo quando o endereço parece familiar.

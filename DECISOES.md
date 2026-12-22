@@ -1560,6 +1560,8 @@ Após uma tentativa de mover cartão ou coluna sem confirmação, a interface de
 
 **Decidida pelo responsável em 22/12/2026.** Tornar público o repositório do aplicativo UaiTatu, conservar o nome técnico `notegit`, adotar GitHub Actions e manter apenas o laboratório permanente. Esta decisão substitui a [restrição anterior de visibilidade durante o beta](#código-privado-e-documentação-pública-dos-dados). A especificação pública dos dados continua independente do serviço. A decisão sobre uma licença de distribuição continua em aberto. Publicar o código não abre vagas, não implanta o site nem permite usar o repositório do aplicativo como destino de dados.
 
+**Substituída apenas quanto ao nome do repositório.** A escolha de manter `notegit` deu lugar à [renomeação para `uaitatu`](#nome-do-repositório-do-aplicativo). As demais decisões continuam vigentes.
+
 O responsável autorizou reescrever os cinco commits anteriores com o endereço `noreply` do GitHub e atualizar a `main` com verificação da ponta remota. Uma cópia privada preserva a história anterior. As referências históricas dentro dos guias acompanham o novo identificador da revisão anterior ao monorepo. Não publique o arquivo de correspondência nem o backup.
 
 **Complemento autorizado pelo responsável em 22/12/2026.** Uma revisão antiga permaneceu consultável fora da `main` durante a primeira abertura. Para separar os históricos, recriar o repositório público no mesmo endereço, com novo ID, e enviar somente a branch revisada. Manter o original privado durante a troca e removê-lo após conferir a cópia privada e a nova publicação. Referências pelo nome continuam no mesmo endereço. Integrações vinculadas ao ID antigo exigem nova verificação. Acompanhe o [registro da troca](MANUTENCAO.md#publicação-do-código-e-laboratório-permanente).
@@ -1567,6 +1569,10 @@ O responsável autorizou reescrever os cinco commits anteriores com o endereço 
 **Por delegação.** Reservar um par privado do mesmo titular, um repositório de dados e outro de código fictício, para os ensaios de vínculos e eventos. Conservar o histórico dos ensaios desativados em arquivos Git locais privados. Não manter destinos remotos individuais por exercício. Quando o caso exigir uma organização, branch protegida ou repositório vazio, planejar um ensaio específico e uma limpeza própria. A [política de visibilidade dos vínculos](#visibilidade-dos-vínculos-no-beta) continua valendo.
 
 O [fluxo de integração contínua](.github/workflows/verificar.yml) usa executores Linux padrão com leitura do código e sem segredos dos laboratórios. O [GitHub oferece Actions também no privado](https://docs.github.com/en/billing/concepts/product-billing/github-actions), com franquia conforme o plano. Os executores hospedados padrão são gratuitos em repositórios públicos. A [aula 39](docs/curso/39-publicacao-codigo.md) distingue a execução de testes da implantação de um servidor.
+
+### Nome do repositório do aplicativo
+
+**Decidida pelo responsável em 22/12/2026.** Usar [`uaitatu`](https://github.com/caranguejo-mg/uaitatu) para alinhar o endereço do código ao nome do produto. A decisão substitui o nome técnico mantido na [publicação inicial](#código-público-e-laboratório-permanente). Preservar o ID do repositório e o histórico. Atualizar os [remotos dos clones e os links](MANUTENCAO.md#renomeação-do-repositório-para-uaitatu). Os nomes históricos, as preferências já gravadas e os repositórios de laboratório continuam válidos.
 
 ## Código privado e documentação pública dos dados
 
