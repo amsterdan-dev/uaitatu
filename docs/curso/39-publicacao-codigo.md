@@ -28,6 +28,8 @@ Na [primeira execução pública](https://github.com/caranguejo-mg/notegit/actio
 
 Em [enterSurface](../../front/src/Tatu.tsx), localize o deslocamento de 7 px. Em [kanban.test.mjs](../../front/tests/browser/kanban.test.mjs), encontre `getKeyframes()`. A prova verifica que há movimento e que todos os quadros mantêm a superfície opaca. Execute os [testes do quadro](../testes/quadros.md#provas-automáticas) e confira o resultado dos dois temas. Assim a reprodução independe de acertar um instante de uma animação de 220 ms.
 
+Compare com a [execução após a correção](https://github.com/caranguejo-mg/notegit/actions/runs/51086809569). Procure o teste de contraste entre os 75 casos da interface simulada. Em seguida, localize a etapa que criou um repositório Git descartável. Na execução anterior essa etapa havia sido pulada. A aprovação do teste simulado permite executar a prova de gravação e releitura. Se o GitHub pedir login para abrir os registros, use sua própria conta ou reproduza os comandos localmente.
+
 ## Prática sem enviar alterações
 
 Em uma cópia de estudo, troque temporariamente `persist-credentials: false` por `persist-credentials: true` em apenas um checkout. Antes de executar, preveja o resultado.
