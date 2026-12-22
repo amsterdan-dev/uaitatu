@@ -25,6 +25,7 @@ Este registro explica o comportamento esperado do produto. Uma decisão orienta 
 - [Reversão de uma entrega de código](#reversão-de-uma-entrega-de-código)
 - [Escopo do primeiro beta](#escopo-do-primeiro-beta) e [entregas adiadas](BETA.md#o-que-fica-para-depois)
 - [Uso moderado do GitHub Actions](#uso-moderado-do-github-actions)
+- [Tempo e isolamento da suíte completa](#tempo-e-isolamento-da-suíte-completa)
 - [Código público e laboratório permanente](#código-público-e-laboratório-permanente) e [decisão anterior](#código-privado-e-documentação-pública-dos-dados)
 - [Suporte sem acesso ao conteúdo](#suporte-sem-acesso-ao-conteúdo)
 - [Público e controle dos dados](#público-e-controle-dos-dados) e [continuidade dos dados](#continuidade-dos-dados)
@@ -1582,6 +1583,14 @@ O [fluxo de integração contínua](.github/workflows/verificar.yml) usa executo
 **Substituída.** A [primeira configuração](https://github.com/caranguejo-mg/uaitatu/blob/219f4d5428ba5a4fd8a5b1ba4cb04636bd26ca89/.github/workflows/verificar.yml) executava dois trabalhos completos até em atualizações de texto. A [configuração seletiva](.github/workflows/verificar.yml) mantém as provas e muda quando são executadas. A [decisão de publicação](#código-público-e-laboratório-permanente) continua vigente.
 
 **Por delegação.** Usar uma máquina Linux por execução e somar os grupos de testes por arquivo. Para não perder mudanças de envios interrompidos, comparar a `main` com o último envio aprovado pelo mesmo workflow. A permissão adicional `actions: read` permite consultar esse histórico. O PR compara a integração proposta à respectiva base. Executar tudo para contratos, configuração compartilhada, histórico incerto, caminhos desconhecidos, tags `v*` e solicitações manuais. Antes de liberar, exigir uma prova completa da revisão candidata. A [aula 40](docs/curso/40-actions.md) demonstra a regressão que queremos evitar e o [manual](docs/testes/actions.md) explica a medição.
+
+### Tempo e isolamento da suíte completa
+
+**Decisão do responsável em 22/12/2026.** Reduzir o tempo da suíte completa preservando os cenários e suas verificações. Continua valendo a [seleção por alteração](#uso-moderado-do-github-actions). **Substituída** a preparação da [versão anterior](https://github.com/caranguejo-mg/uaitatu/blob/ac2650eae35a3976d7987ae7b8942a50b35a9e4d/.github/workflows/verificar.yml), que compilava o front duas vezes e iniciava um servidor para cada cenário simulado.
+
+**Por delegação.** Manter um único trabalho e dividir o Chromium em dois processos nele. Cada processo reutiliza apenas a infraestrutura do front e do navegador. Cada cenário recebe uma API fictícia e um contexto limpos. Preservar o modo em série para diagnóstico e a integração separada com o Git. Medir os nomes, as falhas e o tempo da suíte antes de calcular o ganho.
+
+O [Bake](docker-bake.hcl) compartilha as camadas das imagens e entrega uma compilação do front às duas provas. Apenas o envio à `main` alimenta o cache do projeto. O conteúdo reutilizável fica limitado aos contextos públicos de build, sem credenciais ou dados de laboratório. Executar novamente a auditoria do NuGet na prova .NET, a compilação do front, a tipagem e os testes selecionados. A [opção manual sem cache](docs/testes/actions.md#medir-a-suíte-completa) permite investigar problemas sem limpar o cache de outros projetos. Não há migração de dados.
 
 ## Código privado e documentação pública dos dados
 

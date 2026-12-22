@@ -40,7 +40,7 @@ class Selecao(TestCase):
                      "back/src/UaiTatu.Core/Model.cs", "back/src/UaiTatu.Api/WorkspaceEndpoints.cs",
                      "back/src/UaiTatu.Infrastructure/WorkspaceFiles.cs", "FORMATO.md", "front/public/formato.md",
                      "front/Dockerfile", "back/Dockerfile", "front/tests/browser/Dockerfile", "back/.dockerignore",
-                     "compose.ui.yaml", "ops/Caddyfile", ".github/workflows/verificar.yml", "scripts/selecionar_ci.py",
+                     "compose.ui.yaml", "docker-bake.hcl", "ops/Caddyfile", ".github/workflows/verificar.yml", "scripts/selecionar_ci.py",
                      "scripts/test_selecionar_ci.py", "outra/pasta.md", "desconhecido", "docs/exemplo.sh"]:
             with self.subTest(nome=nome):
                 self.assertEqual(ci.selecionar(["README.md", nome]), TODOS)
@@ -72,9 +72,34 @@ class Selecao(TestCase):
             with self.subTest(chave=chave):
                 etapa = next(e for e in texto.split("- name:") if comando in e)
                 self.assertIn(f"if: steps.plano.outputs.{chave} != 'false'", etapa)
-        self.assertIn("npm run build", texto)
+        self.assertIn("--no-build --pull never", texto)
+        self.assertIn("files: docker-bake.hcl", texto)
         self.assertIn("unittest test_documentacao test_publicacao_codigo", texto)
         self.assertIn("always() && steps.quadros.outcome != 'skipped'", texto)
+
+
+    def test_compilacao_unica_e_cache_sem_resultados_de_testes(self):
+        workflow = (ROOT / ".github/workflows/verificar.yml").read_text()
+        front = (ROOT / "front/Dockerfile").read_text()
+        bake = (ROOT / "docker-bake.hcl").read_text()
+        self.assertEqual(1, front.count("npm run build"))
+        self.assertIn("COPY --from=publish /web/.output ./.output", front)
+        self.assertIn("target: browser", (ROOT / "compose.ui.yaml").read_text())
+        self.assertNotIn("npm run build", workflow)
+        self.assertNotIn("docker build ", workflow)
+        self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/main' && 'write'", workflow)
+        self.assertIn("inputs.sem_cache && 'off'", workflow)
+        self.assertEqual(2, bake.count('cache-to = CACHE_CI == "write"'))
+        for stage in ("audit", "publish"):
+            self.assertIn(f'no-cache-filter = ["{stage}"]', bake)
+        self.assertIn("dotnet restore --locked-mode --force --no-http-cache", (ROOT / "back/Dockerfile").read_text())
+
+    def test_planos_que_precisam_de_imagens_incluem_integracao(self):
+        for plano in [ci.BACK, ci.FRONT, ci.COMPLETA]:
+            self.assertIn("integracao", plano)
+        etapas = (ROOT / ".github/workflows/verificar.yml").read_text().split("- name:")
+        for acao in ("docker/setup-buildx-action@", "docker/bake-action@"):
+            self.assertIn("if: steps.plano.outputs.integracao != 'false'", next(e for e in etapas if acao in e))
 
 
 class Historico(TestCase):

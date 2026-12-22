@@ -10,7 +10,7 @@ const destination = catalog + '/7/repositories/43'
 const workspace = checked + '/workspace'
 
 // Only the HTTP boundary is simulated. The compiled UI and TanStack server functions run unchanged.
-export async function fixture() {
+export async function fixture(port = 0) {
   const api = { github: [], actors: [], requests: [], backups: 0, archive: Buffer.from([35, 32, 118, 50, 10, 0, 254, 255]), errors: [], protected: false, refused: false, signedIn: true, guest: 'read' }
   const columns = [
     { id: 'a-fazer', name: 'A fazer', color: 'violet', cards: [] },
@@ -150,6 +150,7 @@ export async function fixture() {
       if (change.revision !== revision() || change.binding !== binding()) throw Error('Origem ou revisão incorreta')
       if (path === workspace + '/backup') {
         api.backups++
+        server.emit('backup')
         if (!admin()) return send({}, 403)
         if (api.beforeBackup) await api.beforeBackup()
         if (!admin()) return send({}, 403)
@@ -233,9 +234,15 @@ export async function fixture() {
       send({}, 500)
     }
   })
-  server.listen(0, '127.0.0.1')
+  api.waitForBackup = () => once(server, 'backup', { signal: AbortSignal.timeout(8000) })
+  server.listen(port, '127.0.0.1')
   await once(server, 'listening')
   api.url = 'http://127.0.0.1:' + server.address().port
-  api.close = () => server.close()
+  api.close = async () => {
+    const closed = once(server, 'close')
+    server.close()
+    server.closeAllConnections()
+    await closed
+  }
   return api
 }

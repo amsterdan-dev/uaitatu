@@ -7,6 +7,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      sem_cache:
+        description: Refazer as imagens sem reutilizar camadas
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -57,29 +62,50 @@ jobs:
         if: steps.plano.outputs.scripts != 'false'
         run: python3 -B -m unittest discover -s scripts -p 'test_*.py'
 
+      - name: Preparar o BuildKit
+        if: steps.plano.outputs.integracao != 'false'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cache-binary: false
+          buildkitd-config-inline: |
+            [worker.oci]
+              max-parallelism = 2
+
+      - name: Preparar as imagens e compilar o front uma vez
+        if: steps.plano.outputs.integracao != 'false'
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        env:
+          CACHE_CI: ${{ inputs.sem_cache && 'off' || github.event_name == 'push' && github.ref == 'refs/heads/main' && 'write' || 'read' }}
+          DOCKER_BUILD_RECORD_UPLOAD: 'false'
+          DOCKER_BUILD_SUMMARY: 'false'
+        with:
+          source: .
+          files: docker-bake.hcl
+          targets: |
+            ui
+            git-local
+            ${{ steps.plano.outputs.back != 'false' && 'back' || '' }}
+            ${{ steps.plano.outputs.front != 'false' && 'front' || '' }}
+          load: true
+          push: false
+          no-cache: ${{ inputs.sem_cache || false }}
+
       - name: Testar a solução .NET
         if: steps.plano.outputs.back != 'false'
-        run: |
-          docker build --target development -t uaitatu-ci-back ./back
-          docker run --rm --network none -e DOTNET_PROCESSOR_COUNT=2 uaitatu-ci-back dotnet test --no-restore -m:1
+        run: docker run --rm --network none -e DOTNET_PROCESSOR_COUNT=2 uaitatu-ci-back dotnet test --no-restore -m:1
 
-      - name: Verificar tipos e compilar o front
+      - name: Verificar tipos do front
         if: steps.plano.outputs.front != 'false'
-        run: |
-          docker build --target development -t uaitatu-ci-front ./front
-          docker run --rm --network none uaitatu-ci-front npm run check
-          docker run --rm --network none -e RAYON_NUM_THREADS=2 uaitatu-ci-front npm run build
+        run: docker run --rm --network none uaitatu-ci-front npm run check
 
       - name: Testar a interface com API simulada
         if: steps.plano.outputs.navegador != 'false'
-        run: |
-          docker compose --env-file /dev/null -p uaitatu-ci-ui -f compose.ui.yaml build ui
-          docker compose --env-file /dev/null -p uaitatu-ci-ui -f compose.ui.yaml run --rm --no-deps ui
+        run: docker compose --env-file /dev/null -p uaitatu-ci-quadros -f compose.ui.yaml run --rm --no-deps ui
 
       - name: Testar com API e Git descartáveis
         id: quadros
         if: steps.plano.outputs.integracao != 'false'
-        run: docker compose --env-file /dev/null -p uaitatu-ci-quadros -f compose.ui.yaml -f compose.quadros.yaml up --build --abort-on-container-exit --exit-code-from ui
+        run: docker compose --env-file /dev/null -p uaitatu-ci-quadros -f compose.ui.yaml -f compose.quadros.yaml up --no-build --pull never --abort-on-container-exit --exit-code-from ui
 
       - name: Encerrar o ambiente descartável
         if: always() && steps.quadros.outcome != 'skipped'

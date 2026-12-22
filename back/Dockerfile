@@ -25,4 +25,8 @@ USER app
 EXPOSE 8080
 CMD ["dotnet","UaiTatu.Api.dll"]
 
+# Bake always runs this stage for the .NET suite, even on a cache hit.
+FROM development AS audit
+RUN dotnet restore --locked-mode --force --no-http-cache
+
 FROM development AS default

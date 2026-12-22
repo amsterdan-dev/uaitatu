@@ -38,7 +38,7 @@ Em uma cópia de estudo, troque temporariamente `persist-credentials: false` por
 python3 -B -m unittest discover -s scripts -p 'test_publicacao_codigo.py'
 ```
 
-**Resultado esperado.** O teste da integração contínua detecta que há mais ações de checkout do que instruções para descartar a credencial. Desfaça somente essa edição e repita o comando. Com um clone Git, os três casos devem passar. Não envie a alteração de treino. O teste reconhece padrões conhecidos e precisa ser acompanhado por revisão humana.
+**Resultado esperado.** O teste detecta a ausência da instrução para descartar a credencial. A partir da [aula 41](41-tempo-da-suite.md), ele também exige as duas ações oficiais do Docker fixadas por revisão. Desfaça somente essa edição e repita o comando. Com um clone Git, os três casos devem passar. Não envie a alteração de treino. O teste reconhece padrões conhecidos e precisa ser acompanhado por revisão humana.
 
 **Variação.** Compare uma cópia Git e as configurações de um repositório hospedado. Explique por que restaurar as branches e tags não reinstala uma GitHub App. A etapa seguinte de operação continua sendo a [validação na VPS](37-vps.md). O fluxo público não faz deploy.
 

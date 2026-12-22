@@ -46,6 +46,7 @@
 38. Para combinar tarefas e tabelas e separar os dados da cópia, faça a [aula 38 — Como copiar um quadro sem misturar os dados?](38-quadros.md).
 39. Para ler a execução pública dos testes sem expor os dados, faça a [aula 39 — O que o GitHub Actions precisa conhecer?](39-publicacao-codigo.md).
 40. Para economizar minutos sem perder mudanças de envios cancelados, faça a [aula 40 — Um README precisa abrir o Chromium?](40-actions.md).
+41. Para medir a duração dos testes e descobrir se algum ficou de fora, faça a [aula 41 — A suíte ficou mais rápida ou perdeu um teste?](41-tempo-da-suite.md).
 
 Para treinar atendimento sem código, simule o [caso do cartão que voltou à origem](../operacao/suporte.md). Uma pessoa representa o cliente e outra investiga usando apenas o relato.
 

@@ -51,3 +51,5 @@ Na [primeira execução seletiva](https://github.com/caranguejo-mg/uaitatu/actio
 Compare o histórico anterior com uma execução recente seguindo o [manual de consumo](../testes/actions.md#acompanhar-o-consumo). O relatório local estima tempo de máquinas inclusive em projetos públicos. A franquia de uso privado é compartilhada na conta. Diferencie tempo de espera, minutos de máquina e valor efetivamente cobrado antes de tomar uma decisão.
 
 **Variação.** Proponha um arquivo novo que o seletor ainda não reconhece. Preveja o resultado, confirme pela simulação e explique qual teste teria de ser acrescentado antes de criar uma exceção. Para concluir, demonstre por que apagar um contrato ou mover um arquivo de uma área para outra continua exigindo conferir as duas pontas.
+
+Na [aula 41](41-tempo-da-suite.md), mantenha o plano completo e investigue quanto tempo se perde preparando o mesmo ambiente para cada teste.

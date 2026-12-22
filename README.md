@@ -65,6 +65,8 @@ O botão de sol ou lua alterna os temas. A primeira visita acompanha o sistema. 
 
 Envios à `main` e pull requests destinados a ela executam **Verificar UaiTatu**. O [seletor](scripts/selecionar_ci.py) combina as provas necessárias para os arquivos alterados. Textos comuns dispensam Docker. Contratos, infraestrutura, tags `v*` e execuções manuais pela aba **Actions** acionam toda a suíte. Veja o [manual de seleção e consumo](docs/testes/actions.md) e a [aula 40](docs/curso/40-actions.md). O fluxo dispensa credenciais das Apps e não publica o serviço. O [ensaio de PostgreSQL](docs/testes/vps.md#prova-local) continua separado.
 
+No Actions, o [Docker Bake](docker-bake.hcl) prepara as imagens no mesmo executor. A integração e a API simulada recebem a mesma compilação do front. Dois grupos do Chromium dividem os cenários, cada um com seu servidor. Para repetir em série sem mudar a lista, use `docker compose -p uaitatu-ui -f compose.ui.yaml run --rm --no-deps ui npm run test:serial` depois de construir a imagem. A [aula 41](docs/curso/41-tempo-da-suite.md) ensina a comparar os resultados.
+
 Após `docker compose build`, os comandos abaixo independem de servidor em execução. Refaça o build das imagens após mudar os arquivos se estiver sem `--watch`. Os testes usam dados temporários e respostas simuladas do GitHub.
 
 ```sh
@@ -73,7 +75,7 @@ docker compose run --rm --no-deps front npm run check
 docker compose run --rm --no-deps front npm run build
 ```
 
-Para a interface, use o [Compose de testes](compose.ui.yaml) sozinho. A construção baixa as dependências. Durante os testes, o Chromium, o front compilado e uma API fictícia rodam no mesmo contêiner, sem rede externa, portas publicadas ou credenciais. O axe-core integra somente o ambiente de testes do navegador. A suíte local usa Python 3, a biblioteca padrão e o Git para conferir os verificadores de criação guiada, escrita, restauração e PR obrigatório com dados fictícios e validar os links internos da documentação.
+Para a interface, use o [Compose de testes](compose.ui.yaml) sozinho. A construção baixa as dependências. Durante os testes, os navegadores, o front compilado e as APIs fictícias rodam no mesmo contêiner, sem rede externa, portas publicadas ou credenciais. O axe-core integra somente o ambiente de testes do navegador. A suíte local usa Python 3, a biblioteca padrão e o Git para conferir os verificadores de criação guiada, escrita, restauração e PR obrigatório com dados fictícios e validar os links internos da documentação.
 
 ```sh
 docker compose -p uaitatu-ui -f compose.ui.yaml build ui

@@ -4,7 +4,7 @@ services:
   ui:
     build:
       context: ./front
-      dockerfile: tests/browser/Dockerfile
+      target: browser
     network_mode: none
     shm_size: 512mb
     init: true

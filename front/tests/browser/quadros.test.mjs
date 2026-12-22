@@ -29,7 +29,7 @@ test('quadro, campos e cópias sobrevivem ao ciclo completo pelo Git local', asy
   const read = async () => (await (await fetch(api + '/api/workspace')).json()).state.boards
   const original = await read()
   assert.ok(original.length && !original.some(board => board.name === 'Casa'))
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await page.goto(url, { waitUntil: 'domcontentloaded' })
   await menu('Novo quadro', 'Quadros')
   await page.getByRole('textbox', { name: 'Nome', exact: true }).fill('Casa')
   await button('Criar quadro').click()
@@ -61,7 +61,8 @@ test('quadro, campos e cópias sobrevivem ao ciclo completo pelo Git local', asy
     if (full) await page.getByLabel('Incluir cartões ativos').check()
     await button('Copiar quadro').click()
     await page.getByRole('heading', { name, exact: true }).waitFor()
-    await page.reload({ waitUntil: 'networkidle' })
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.getByRole('heading', { name, exact: true }).waitFor()
     assert.equal(await page.locator('.task-card').count(), full ? 2 : 0)
     if (full) {
       await page.getByText('Feira', { exact: true }).click()

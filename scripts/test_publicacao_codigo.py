@@ -34,6 +34,9 @@ class PublicacaoCodigo(unittest.TestCase):
         self.assertIn("permissions:\n  contents: read", workflow)
         self.assertNotRegex(workflow, r"pull_request_target|secrets[.\[]|: write|self-hosted|compose\.github")
         actions = re.findall(r"uses:\s*(\S+)", workflow)
-        self.assertTrue(actions)
-        self.assertTrue(all(re.fullmatch(r"actions/checkout@[a-f0-9]{40}", action) for action in actions))
-        self.assertEqual(len(actions), workflow.count("persist-credentials: false"))
+        self.assertCountEqual([action.split("@")[0] for action in actions],
+                              ["actions/checkout", "docker/setup-buildx-action", "docker/bake-action"])
+        self.assertTrue(all(re.fullmatch(r"[a-z/-]+@[a-f0-9]{40}", action) for action in actions))
+        self.assertEqual(1, workflow.count("persist-credentials: false"))
+        self.assertIn("push: false", workflow)
+        self.assertIn("DOCKER_BUILD_RECORD_UPLOAD: 'false'", workflow)

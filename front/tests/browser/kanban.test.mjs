@@ -1,11 +1,22 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { test, before, after, beforeEach, afterEach } from 'node:test'
+import { once } from 'node:events'
+import { test as nodeTest, before, after, beforeEach, afterEach } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
 import { fixture } from './fixture.mjs'
 
-const url = 'http://127.0.0.1:3001/'
+// Node isolates each entry point in a process. Without a group, run the full list serially.
+const group = new URL(import.meta.url).searchParams.get('grupo')
+assert.ok(group === null || group === '0' || group === '1')
+let index = 0
+function test(name, fn) {
+  const assigned = index++ % 2
+  if (group === null || assigned === Number(group)) nodeTest(name, fn)
+}
+
+const port = 3001 + Number(group)
+const url = 'http://127.0.0.1:' + port + '/'
 const title = 'Conferir entrega de exemplo'
 const description = 'Texto fictício com **Markdown**.'
 let browser, context, page, front, api
@@ -13,12 +24,20 @@ const button = name => page.getByRole('button', { name, exact: true })
 const column = name => page.getByRole('region', { name, exact: true })
 
 before(async () => { browser = await chromium.launch() })
-after(async () => { await browser?.close() })
+after(async () => {
+  if (front && front.exitCode === null && front.signalCode === null) {
+    const closed = once(front, 'exit')
+    front.kill()
+    await closed
+  }
+  await browser?.close()
+})
 
 beforeEach(async () => {
-  api = await fixture()
-  front = spawn(process.execPath, ['.output/server/index.mjs'], {
-    stdio: 'inherit', env: { ...process.env, HOST: '127.0.0.1', PORT: '3001', UAITATU_API_URL: api.url },
+  api = await fixture(4101 + Number(group))
+  assert.deepEqual(api.requests, [])
+  front ??= spawn(process.execPath, ['.output/server/index.mjs'], {
+    stdio: 'inherit', env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), UAITATU_API_URL: api.url },
   })
   for (let n = 0; ; n++) {
     try {
@@ -32,24 +51,37 @@ beforeEach(async () => {
     }
   }
   context = await browser.newContext({ viewport: { width: 1360, height: 900 } })
+  assert.deepEqual(await context.storageState(), { cookies: [], origins: [] })
   context.setDefaultTimeout(8000)
   page = await context.newPage()
   page.on('pageerror', e => api.errors.push(e.message))
 })
 
 afterEach(async () => {
-  await context?.close()
-  if (front && front.exitCode === null) {
-    const closed = new Promise(resolve => front.once('exit', resolve))
-    front.kill()
-    await closed
+  try {
+    await context?.close()
+  } finally {
+    await api?.close()
   }
-  api?.close()
   assert.deepEqual(api.errors, [])
 })
 
+async function ready(target = page) {
+  await target.getByRole('button', { name: 'Experimentar o UaiTatu', exact: true, disabled: false }).waitFor()
+}
+
+async function visit(target = page, address = url) {
+  await target.goto(address, { waitUntil: 'domcontentloaded' })
+  await ready(target)
+}
+
+async function reload(target = page) {
+  await target.reload({ waitUntil: 'domcontentloaded' })
+  await ready(target)
+}
+
 async function open(repo = 'dados', heading = 'Entregas') {
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await visit()
   await button('Consultar instalações').click()
   await button('Verificar permissões de equipe/' + repo).click()
   await button('Abrir Kanban').click()
@@ -316,7 +348,7 @@ test('login preserva a origem do formulário e não envia a página ao GitHub', 
   api.signedIn = false
   // The suite has no network. Observe the redirect without relying on a remote response.
   await page.route('https://github.com/**', route => route.abort())
-  await page.goto(url + '?login=erro', { waitUntil: 'networkidle' })
+  await visit(page, url + '?login=erro')
   const [redirect] = await Promise.all([
     page.waitForRequest('https://github.com/login/oauth/authorize?state=ficticio'),
     button('Entrar com GitHub').click({ noWaitAfter: true }),
@@ -329,7 +361,7 @@ test('sair em outra janela remove o quadro da janela original', async () => {
   await open()
   await create()
   const other = await context.newPage()
-  await other.goto(url, { waitUntil: 'networkidle' })
+  await visit(other)
   assert.equal(await other.getByText(title).count(), 0)
   await other.getByRole('button', { name: 'Sair do UaiTatu' }).click()
   await button('Entrar com GitHub').waitFor()
@@ -352,7 +384,7 @@ test('escrita em dupla preserva o cartão de cada pessoa e recusa a visitante re
   api.guest = 'write'
   const guest = await guestPage(t)
   const control = name => guest.getByRole('button', { name, exact: true })
-  await guest.goto(url, { waitUntil: 'networkidle' })
+  await visit(guest)
   await control('Consultar instalações').click()
   await control('Verificar permissões de equipe/dados').click()
   await control('Abrir Kanban').click()
@@ -391,7 +423,7 @@ for (const [role, revoke] of [['read', 'removed'], ['write', 'removed'], ['write
     const guest = await guestPage(t)
     const control = name => guest.getByRole('button', { name, exact: true })
     api.guest = 'removed'
-    await guest.goto(url, { waitUntil: 'networkidle' })
+    await visit(guest)
     await guest.getByRole('heading', { name: /ana-teste/ }).waitFor()
     await control('Consultar instalações').click()
     await guest.getByText(/Nenhuma instalação ativa/).waitFor()
@@ -427,7 +459,7 @@ for (const [role, revoke] of [['read', 'removed'], ['write', 'removed'], ['write
     }
     assert.equal(await control('Histórico do repositório').count(), 0)
     if (revoke === 'removed') {
-      await guest.reload({ waitUntil: 'networkidle' })
+      await reload(guest)
       await guest.getByRole('heading', { name: /ana-teste/ }).waitFor()
       await control('Consultar instalações').click()
       await guest.getByText(/Nenhuma instalação ativa/).waitFor()
@@ -583,7 +615,7 @@ test('perder administração durante o backup permite reler o quadro sem baixar 
   const control = name => guest.getByRole('button', { name, exact: true })
   guest.on('download', () => api.errors.push('Arquivo entregue depois da revogação'))
   api.guest = 'admin'
-  await guest.goto(url, { waitUntil: 'networkidle' })
+  await visit(guest)
   await control('Consultar instalações').click()
   await control('Verificar permissões de equipe/dados').click()
   await control('Abrir Kanban').click()
@@ -593,9 +625,8 @@ test('perder administração durante o backup permite reler o quadro sem baixar 
   const gate = new Promise(resolve => { release = resolve })
   api.beforeBackup = () => gate
   try {
-    await control('Baixar backup').click()
+    await Promise.all([api.waitForBackup(), control('Baixar backup').click()])
     await control('Gerando backup…').waitFor()
-    for (let i = 0; i < 100 && !api.backups; i++) await delay(20)
     assert.equal(api.backups, 1)
     api.guest = 'read'
   } finally { release() }
@@ -621,23 +652,25 @@ test('em tela estreita, sair em outra aba interrompe o backup em andamento', asy
   await page.setViewportSize({ width: 390, height: 780 })
   await settings()
   const other = await context.newPage()
-  await other.goto(url, { waitUntil: 'networkidle' })
+  await visit(other)
   try {
-    await button('Baixar backup').click()
+    await Promise.all([api.waitForBackup(), button('Baixar backup').click()])
     await button('Gerando backup…').waitFor()
-    for (let i = 0; i < 100 && !api.backups; i++) await delay(20)
     assert.equal(api.backups, 1)
     assert.equal(await button('Gerando backup…').isDisabled(), true)
-    await other.getByRole('button', { name: 'Sair do UaiTatu' }).click()
-    await button('Entrar com GitHub').waitFor()
+    await Promise.all([
+      page.waitForEvent('requestfailed', req => req.method() === 'POST' && req.failure()?.errorText === 'net::ERR_ABORTED'),
+      other.getByRole('button', { name: 'Sair do UaiTatu' }).click(),
+      button('Entrar com GitHub').waitFor(),
+    ])
   } finally { release() }
-  await page.waitForLoadState('networkidle')
+  await ready()
   assert.equal(api.backups, 1)
   assert.equal(await page.getByText('Entregas').count(), 0)
 })
 
 async function guide() {
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await visit()
   await button('Criar meu workspace').click()
   await button('Criar repositório no GitHub').click()
 }
@@ -656,7 +689,7 @@ test('guia e saída só ficam disponíveis quando a conta pode responder ao cliq
   } finally {
     scripts.resolve()
   }
-  await page.waitForLoadState('networkidle')
+  await ready()
   for (const label of controls) assert.ok(await button(label).isEnabled(), label)
   await button('Criar meu workspace').click()
   await button('Cancelar guia').click()
@@ -765,12 +798,12 @@ test('guia reabre o workspace sem quadros após falha nos scripts e recarga, sem
   api.recovery = { status: 'active', format: 'current', initialized: 'FIN', actions: [] }
   const blockScripts = route => route.request().resourceType() === 'script' ? route.abort() : route.continue()
   await page.route('**/*', blockScripts)
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await page.goto(url, { waitUntil: 'load' })
   assert.ok(await button('Criar meu workspace').isDisabled())
   assert.deepEqual(api.github, [])
 
   await page.unroute('**/*', blockScripts)
-  await page.reload({ waitUntil: 'networkidle' })
+  await reload()
   await button('Criar meu workspace').click()
   await button('Conectar repositório existente').click()
   await button('Verificar permissões de equipe/recuperado').click()
@@ -783,7 +816,7 @@ test('guia reabre o workspace sem quadros após falha nos scripts e recarga, sem
 })
 
 test('guia para existente abre o Kanban ativo sem nova ativação', async () => {
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await visit()
   await button('Criar meu workspace').click()
   await button('Conectar repositório existente').click()
   await button('Verificar permissões de equipe/dados').click()
@@ -872,7 +905,7 @@ for (const format of ['legacy', 'current']) {
 
 test('a prévia da restauração perde a validade se a revisão mudar', async () => {
   api.recovery = { status: 'released', format: 'legacy', actions: [], stale: true }
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await visit()
   await button('Consultar instalações').click()
   await button('Verificar permissões de equipe/recuperado').click()
   await button('Validar repositório').click()
@@ -979,13 +1012,13 @@ for (const [theme, width] of [['light', 1360], ['dark', 390]]) {
     await page.setViewportSize({ width, height: 844 })
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
     api.signedIn = false
-    await page.goto(url, { waitUntil: 'networkidle' })
+    await visit()
     const root = page.locator('html')
     assert.equal(await root.getAttribute('data-kb-theme'), theme)
     await page.getByRole('img', { name: 'UaiTatu' }).waitFor()
     await audit('entrada')
     api.signedIn = true
-    await page.reload({ waitUntil: 'networkidle' })
+    await reload()
     await button('Consultar instalações').click()
     await button('Verificar permissões de equipe/dados').click()
     await button('Abrir Kanban').waitFor()
@@ -1017,7 +1050,7 @@ for (const [theme, width] of [['light', 1360], ['dark', 390]]) {
     await delay(650)
     assert.equal(await page.locator('.card-slot .tatu').count(), 0)
     await button(theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro').click()
-    await page.reload({ waitUntil: 'networkidle' })
+    await reload()
     assert.equal(await root.getAttribute('data-kb-theme'), theme === 'dark' ? 'light' : 'dark')
     assert.equal(api.requests.length, 1)
   })
@@ -1230,7 +1263,7 @@ test('vínculo por duas administrações, confirmação e revogação em tela es
   }
   await page.setViewportSize({ width: 360, height: 780 })
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await visit()
   await button('Consultar instalações').click()
   await button('Verificar permissões de equipe/dados').click()
   await button('Gerenciar vínculos').click()
@@ -1244,7 +1277,7 @@ test('vínculo por duas administrações, confirmação e revogação em tela es
   await page.getByText('Aprovação pendente').waitFor()
   const guest = await guestPage(t)
   const control = name => guest.getByRole('button', { name, exact: true })
-  await guest.goto(url, { waitUntil: 'networkidle' })
+  await visit(guest)
   await control('Projetos vinculados').click()
   await guest.getByRole('radio', { name: 'Projeto de código' }).check()
   await guest.getByLabel('Repositório administrado').fill('equipe/backend')
@@ -1267,7 +1300,7 @@ test('vínculo por duas administrações, confirmação e revogação em tela es
 
 test('vínculos opcionais e desconexão voluntária exigem ações explícitas', async () => {
   api.links = () => ({ state: 'disabled' })
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await visit()
   await button('Projetos vinculados').click()
   await page.getByLabel('Repositório administrado').fill('equipe/dados')
   await button('Consultar vínculos').click()
@@ -1311,7 +1344,7 @@ test('vínculo de um único administrador reutiliza a configuração após recus
     }
     return { state, key }
   }
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await visit()
   await button('Consultar instalações').click()
   await button('Verificar permissões de equipe/dados').click()
   const manage = async () => {
@@ -1352,7 +1385,7 @@ test('vínculo de um único administrador reutiliza a configuração após recus
 
 test('guia público funciona sem sessão e sem acesso à API privada', async () => {
   api.signedIn = false
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await visit()
   const link = page.getByRole('link', { name: 'Guia dos dados e recuperação' })
   const response = await fetch(new URL(await link.getAttribute('href'), url))
   assert.equal(response.status, 200)
@@ -1446,7 +1479,7 @@ test('fluxo de destinos do vínculo exige revisão e lista explícita', async ()
     assert.deepEqual(input.targets, ['main', 'release/v1'])
     return { state: 'active', key }
   }
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await visit()
   await button('Consultar instalações').click()
   await button('Verificar permissões de equipe/dados').click()
   await button('Gerenciar vínculos').click()
@@ -1469,7 +1502,7 @@ test('diagnóstico de eventos em tela estreita atualiza e desaparece após perda
   }
   await page.setViewportSize({ width: 360, height: 780 })
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await visit()
   await button('Consultar instalações').click()
   await button('Verificar permissões de equipe/dados').click()
   await button('Gerenciar vínculos').click()
@@ -1495,7 +1528,7 @@ test('fila antes do repositório permite aguardar, consultar e iniciar o guia se
     if (calls.length === 2) return { state: 'waiting', position: 2 }
     return { state: 'released' }
   }
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await visit()
   await button('Consultar fila do beta').click()
   await button('Entrar na fila do beta').press('Enter')
   await page.getByText(/Posição na fila · 2/).waitFor()
@@ -1520,7 +1553,7 @@ test('dados opcionais do PR começam desmarcados e exigem confirmação no works
     assert.deepEqual(input.details, { title: false, link: true })
     return { state: 'active', key }
   }
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await visit()
   await button('Consultar instalações').click()
   await button('Verificar permissões de equipe/dados').click()
   await button('Gerenciar vínculos').click()

@@ -4,6 +4,7 @@ Comece pela [verificação automatizada](../../README.md#verificar-a-entrega) na
 
 | O que pode regredir | Onde provar | Limite |
 | --- | --- | --- |
+| Tempo da suíte completa | [Comparação de cenários](../../scripts/test_comparar_interface.py) e [preparação do CI](../../scripts/test_selecionar_ci.py) | [Meça os dois modos e confira o cache](actions.md#medir-a-suíte-completa). |
 | Seleção e consumo do Actions | [Matriz e histórico Git](../../scripts/test_selecionar_ci.py) e [minutos por trabalho](../../scripts/test_consumo_actions.py) | [Confira os eventos, as etapas e o orçamento](actions.md). |
 | Publicação do aplicativo e laboratório permanente | [GitHub Actions](../../.github/workflows/verificar.yml) e [testes de publicação](../../scripts/test_publicacao_codigo.py) | [Verifique a visibilidade e a recuperação](publicacao-codigo.md). Os exercícios antigos descrevem o ambiente usado na data de cada prova. |
 | Permissões, comandos, conflitos, sessões, persistência e isolamento | [xUnit no Docker](../../back/tests/UaiTatu.Tests/) | Os casos do GitHub simulam as respostas do provedor. |

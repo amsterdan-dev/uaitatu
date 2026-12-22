@@ -40,6 +40,37 @@ A API e o núcleo contêm tipos compartilhados com o navegador. Por precaução,
 4. Antes de um lançamento, exija o resultado completo na revisão candidata. Se ainda não existir, escolha **Run workflow** na referência confiável e confira Python, .NET, tipagem, build e as duas provas no Chromium. Uma tag `v*` também seleciona tudo. Evite pedir outra execução manual se a mesma revisão já passou pela suíte completa. A [prova de PostgreSQL e restauração](vps.md#prova-local) continua local. O Actions não faz deploy.
 5. Em caso de erro ou seleção insuficiente, pare a entrega. Confira o evento, os identificadores e o primeiro erro. Repita localmente a etapa afetada. Corrija o [teste de seleção](../../scripts/test_selecionar_ci.py) junto com a regra e confirme a suíte completa. Se a consulta de histórico falhar, o plano já é completo. Uma falha ao executar o seletor deve deixar a execução vermelha. Se precisar reverter o fluxo, recupere em conjunto o YAML, o seletor e os testes de uma revisão conhecida. Confira os nomes de verificações obrigatórias na proteção de branch antes de trocar o trabalho.
 
+## Medir a suíte completa
+
+Use Git, Docker com Buildx e Compose, Python 3.10 ou superior e um terminal Bash ou Zsh. Feche tarefas pesadas antes de comparar tempos. As imagens usam espaço em disco e baixam dependências na construção. Os testes usam dados fictícios, duas CPUs e nenhuma rede externa. Os relatórios ficam na pasta temporária indicada pelo comando. Trabalhe na raiz do aplicativo e guarde o código de saída. Se um comando falhar, pare e investigue antes de comparar.
+
+### Comparar os mesmos cenários
+
+Para comparar a versão da aula 40 com a atual sem trocar a revisão do seu diretório, use um clone com o histórico completo. O primeiro comando de build precisa do antigo Dockerfile. Se a revisão estiver ausente, compare apenas os dois modos atuais. Os nomes das imagens abaixo são exclusivos do exercício.
+
+```sh
+pasta=$(mktemp -d)
+echo "$pasta"
+git archive ac2650eae35a3976d7987ae7b8942a50b35a9e4d:front | docker build -f tests/browser/Dockerfile -t uaitatu-aula41-antes -
+docker build --target browser -t uaitatu-aula41-depois ./front
+docker run --rm --init --cpus=2 --network=none --shm-size=512mb uaitatu-aula41-antes > "$pasta/antes.log"
+docker run --rm --init --cpus=2 --network=none --shm-size=512mb uaitatu-aula41-depois npm run test:serial > "$pasta/serie.log"
+docker run --rm --init --cpus=2 --network=none --shm-size=512mb uaitatu-aula41-depois > "$pasta/grupos.log"
+python3 -B scripts/comparar_interface.py "$pasta/antes.log" "$pasta/grupos.log"
+python3 -B scripts/comparar_interface.py "$pasta/serie.log" "$pasta/grupos.log"
+```
+
+Na aula 41, espere 75 cenários distintos em cada relatório. O [comparador](../../scripts/comparar_interface.py) lê a saída `spec` do Node sem cor. Ele permite outra ordem e recusa falhas, omissões, duplicações, substituições e resumos incompletos. Confira também o diff das asserções. Um nome igual sozinho não garante a mesma prova. Se a lista crescer, use a comparação entre modos da mesma revisão. Conte apenas as linhas `Listening on` do front. A referência começa 75 vezes, a nova versão em série uma vez e a paralela duas. A duração do Node exclui criação do contêiner, build e filas. Repita com a ordem invertida se a máquina estiver ocupada.
+
+Em caso de diferença, releia o primeiro erro, execute em série e confirme o isolamento de cookies, dados e conexões. Em cada cenário o HTML inicial continua sem o nome privado do repositório fictício. Revise os dois pontos de entrada, a divisão por ordem de registro e os testes de logout e backup. Não oculte uma falha com novas tentativas. Remova apenas os relatórios e as etiquetas de imagem criados para o exercício quando terminar. Não limpe o cache global.
+
+### Conferir a compilação e o cache
+
+1. Use `docker buildx bake -f docker-bake.hcl --print` para conferir os quatro destinos sem criar imagens. Localmente, `CACHE_CI` começa em `off`. Confira a leitura com `CACHE_CI=read docker buildx bake -f docker-bake.hcl --print` e a escrita com `CACHE_CI=write docker buildx bake -f docker-bake.hcl --print`. Esses comandos só imprimem o plano. Apenas `ui` e `git-local` exportam, um escopo por contexto. O [cache do BuildKit](https://docs.docker.com/build/cache/backends/gha/) em `mode=max` inclui camadas intermediárias. Preserve as exclusões dos contextos e nunca inclua arquivos privados.
+2. No GitHub, reutilize os registros de uma execução completa sempre que possível. Para uma medição autorizada do cache, compare o envio que preencheu os dois escopos à execução manual normal na **mesma revisão** da `main`. Sem uma primeira execução vazia, use **Run workflow → Refazer as imagens sem reutilizar camadas** para desativar a importação e forçar o build. A execução manual não alimenta o cache. PRs e tags também usam somente leitura. Cada solicitação cria trabalho público e pode consumir minutos no privado.
+3. Leia o log do Bake. Distingua cache ausente, exportação e camadas marcadas `CACHED`. Espere uma única execução de `npm run build` no estágio `publish`, nova auditoria no estágio `audit` quando houver suíte .NET, tipagem e testes executados fora do cache. A prova de integração usa as imagens carregadas no executor. Verifique os totais, o primeiro erro e os tempos de cada etapa. Meça o trabalho entre `started_at` e `completed_at` e arredonde os minutos uma única vez. Registre separadamente a duração do Chromium e o tempo total. A [aula 41](../curso/41-tempo-da-suite.md) traz um exercício.
+4. Se a gravação do cache falhar, o build ainda pode passar. Não marque a próxima medição como aquecida sem confirmar as camadas. Se houver erro de leitura, faça uma prova manual sem cache. Se o problema persistir, investigue o Dockerfile, as versões travadas e a primeira falha. Pare a entrega diante de perda de cobertura ou vazamento de estado. Para recuar, restaure em conjunto workflow, Bake, Dockerfiles, Compose, suíte e testes de seleção da versão aprovada. O retorno à [versão da aula 40](https://github.com/caranguejo-mg/uaitatu/tree/ac2650eae35a3976d7987ae7b8942a50b35a9e4d) inclui o antigo Dockerfile do navegador.
+
 ## Acompanhar o consumo
 
 Na máquina local, com [GitHub CLI](https://cli.github.com/) autenticado e leitura de Actions, execute o comando abaixo.
