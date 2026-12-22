@@ -52,6 +52,16 @@ git ls-remote origin refs/heads/main
 
 Compare a revisão retornada com a [branch pública](https://github.com/caranguejo-mg/uaitatu/tree/main). Se o ID ou a origem divergirem, pare antes de enviar alterações. Para cópias anteriores à troca de ID, siga a orientação de autoria acima.
 
+### Uso seletivo do Actions
+
+**Mudança de 22/12/2026.** A [decisão de uso moderado](DECISOES.md#uso-moderado-do-github-actions) substitui os dois trabalhos completos por **Verificar alterações**. A API confirmou que `main` não exigia as verificações antigas. Se houver proteção em outra instalação, atualize o nome exigido antes de migrar. A [aula 40](docs/curso/40-actions.md) explica a seleção e o [manual](docs/testes/actions.md) traz a matriz de testes, a recuperação e a consulta de minutos.
+
+O [workflow](.github/workflows/verificar.yml) usa um executor padrão Ubuntu, com limite de 30 minutos. As etapas são sequenciais. A suíte completa pode levar mais tempo de relógio. O token temporário de leitura permite consultar o último envio aprovado à `main` antes de baixar o código. O checkout não persiste credenciais. O [seletor](scripts/selecionar_ci.py) compara as revisões com Git, soma os grupos e registra a decisão no resumo. O plano completo continua disponível manualmente e para tags `v*`. O cancelamento agrupa apenas execuções do mesmo evento e referência.
+
+**Linha de base.** Os quatro primeiros envios do projeto público somaram 27 minutos equivalentes na [estimativa local](scripts/consumo_actions.py), incluindo a tentativa com falha. Duas mudanças exclusivas de documentação usaram sete minutos cada. Essa comparação de tempo de máquina não mede despesa. A estimativa é local e não consulta outros projetos nem toma decisões de cobrança.
+
+**Validação local.** Em 22/12/2026 passaram 149 testes Python, incluindo os [testes de seleção](scripts/test_selecionar_ci.py) e [medição](scripts/test_consumo_actions.py), e os cinco testes do plano de documentos em execução separada. O `actionlint` 1.7.9 validou o YAML. No Docker passaram 256 testes .NET, tipagem e compilação do front, 75 casos em Chromium e um caso com API e Git descartáveis. O Vite manteve o aviso de tamanho de pacote. Na prova local separada, passaram PostgreSQL, HTTPS, OAuth, webhook e restauração cifrada sem acesso à origem. O PR, a solicitação manual, as tags e o histórico indisponível foram simulados sem publicar branches ou versões.
+
 ## Onde procurar no código
 
 | Assunto | Arquivos e responsabilidades |

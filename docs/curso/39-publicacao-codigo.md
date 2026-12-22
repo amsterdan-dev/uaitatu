@@ -11,10 +11,10 @@ Uma execução de integração contínua reúne verificações repetíveis. Um e
 ## Reconstrua o fluxo
 
 1. Comece pelos [comandos da raiz](../../README.md#verificar-a-entrega). Rode os testes Python e confirme os links dos manuais. Depois execute a solução .NET, a tipagem e o build. Acompanhe onde Docker obtém as versões fixadas do projeto.
-2. Leia [verificar.yml](../../.github/workflows/verificar.yml). Localize `push`, `pull_request` e `workflow_dispatch`. O primeiro observa a `main`, o segundo recebe propostas para ela e o terceiro permite execução manual. A regra `concurrency` evita manter duas execuções desatualizadas para a mesma referência.
+2. Leia a [versão original em dois trabalhos](https://github.com/caranguejo-mg/uaitatu/blob/219f4d5428ba5a4fd8a5b1ba4cb04636bd26ca89/.github/workflows/verificar.yml). A [aula 40](40-actions.md) ensina a evolução para o [fluxo seletivo atual](../../.github/workflows/verificar.yml). Localize `push`, `pull_request` e `workflow_dispatch`. O primeiro observa a `main`, o segundo recebe propostas para ela e o terceiro permite execução manual. A regra `concurrency` evita manter duas execuções desatualizadas para a mesma referência.
 3. Reproduza o primeiro trabalho com `contents: read` e a ação oficial de checkout fixada por revisão, sem guardar credenciais no clone. Execute os testes em contêineres isolados após construir as imagens. Mantenha as chaves das Apps, os arquivos de ambiente e as cópias privadas fora do repositório.
 4. No segundo trabalho, execute o [Chromium com API simulada](../../compose.ui.yaml). Depois use o [complemento de Git local](../../compose.quadros.yaml) e devolva o código de saída do serviço `ui`. Observe por que a limpeza tem `if: always()`. O ambiente de teste precisa ser encerrado mesmo se uma asserção falhar.
-5. Em [Actions](https://github.com/caranguejo-mg/uaitatu/actions/workflows/verificar.yml), localize o commit que está estudando. Identifique a parte que usa dados simulados e a que realmente lê o Git. Confira também o [roteiro de recuperação](../testes/publicacao-codigo.md#recuperar-uma-prova-antiga).
+5. Em [Actions](https://github.com/caranguejo-mg/uaitatu/actions/workflows/verificar.yml), localize o commit que está estudando. Na versão seletiva, leia primeiro o resumo e procure as etapas do Chromium em uma execução completa. Identifique a parte que usa dados simulados e a que realmente lê o Git. Confira também o [roteiro de recuperação](../testes/publicacao-codigo.md#recuperar-uma-prova-antiga).
 
 ## Por que uma compilação passa aqui e falha no GitHub?
 

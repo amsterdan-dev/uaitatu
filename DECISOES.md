@@ -24,6 +24,7 @@ Este registro explica o comportamento esperado do produto. Uma decisão orienta 
 - [Numeração de tarefas em um workspace](#numeração-de-tarefas-em-um-workspace)
 - [Reversão de uma entrega de código](#reversão-de-uma-entrega-de-código)
 - [Escopo do primeiro beta](#escopo-do-primeiro-beta) e [entregas adiadas](BETA.md#o-que-fica-para-depois)
+- [Uso moderado do GitHub Actions](#uso-moderado-do-github-actions)
 - [Código público e laboratório permanente](#código-público-e-laboratório-permanente) e [decisão anterior](#código-privado-e-documentação-pública-dos-dados)
 - [Suporte sem acesso ao conteúdo](#suporte-sem-acesso-ao-conteúdo)
 - [Público e controle dos dados](#público-e-controle-dos-dados) e [continuidade dos dados](#continuidade-dos-dados)
@@ -1573,6 +1574,14 @@ O [fluxo de integração contínua](.github/workflows/verificar.yml) usa executo
 ### Nome do repositório do aplicativo
 
 **Decidida pelo responsável em 22/12/2026.** Usar [`uaitatu`](https://github.com/caranguejo-mg/uaitatu) para alinhar o endereço do código ao nome do produto. A decisão substitui o nome técnico mantido na [publicação inicial](#código-público-e-laboratório-permanente). Preservar o ID do repositório e o histórico. Atualizar os [remotos dos clones e os links](MANUTENCAO.md#renomeação-do-repositório-para-uaitatu). Os nomes históricos, as preferências já gravadas e os repositórios de laboratório continuam válidos.
+
+### Uso moderado do GitHub Actions
+
+**Decisão do responsável em 22/12/2026.** Preservar a cobertura dos testes, priorizar provas locais e selecionar os trabalhos remotos de acordo com as alterações. Agrupar envios e evitar repetições desnecessárias. A meta mensal de planejamento é de 250 minutos equivalentes para o aplicativo. Ela considera outros projetos e uma reserva caso o código volte a ser privado. Os limites financeiros e alertas da conta são independentes dessa meta.
+
+**Substituída.** A [primeira configuração](https://github.com/caranguejo-mg/uaitatu/blob/219f4d5428ba5a4fd8a5b1ba4cb04636bd26ca89/.github/workflows/verificar.yml) executava dois trabalhos completos até em atualizações de texto. A [configuração seletiva](.github/workflows/verificar.yml) mantém as provas e muda quando são executadas. A [decisão de publicação](#código-público-e-laboratório-permanente) continua vigente.
+
+**Por delegação.** Usar uma máquina Linux por execução e somar os grupos de testes por arquivo. Para não perder mudanças de envios interrompidos, comparar a `main` com o último envio aprovado pelo mesmo workflow. A permissão adicional `actions: read` permite consultar esse histórico. O PR compara a integração proposta à respectiva base. Executar tudo para contratos, configuração compartilhada, histórico incerto, caminhos desconhecidos, tags `v*` e solicitações manuais. Antes de liberar, exigir uma prova completa da revisão candidata. A [aula 40](docs/curso/40-actions.md) demonstra a regressão que queremos evitar e o [manual](docs/testes/actions.md) explica a medição.
 
 ## Código privado e documentação pública dos dados
 

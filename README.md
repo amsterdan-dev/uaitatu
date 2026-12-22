@@ -63,7 +63,7 @@ O botão de sol ou lua alterna os temas. A primeira visita acompanha o sistema. 
 
 ### Verificar a entrega
 
-Envios à `main` e pull requests destinados a ela executam **Verificar UaiTatu**. Também é possível executar pela aba **Actions**. A primeira parte confere os guias, os verificadores Python, o .NET e o front. A segunda testa o Chromium com API simulada e com a API real em Git local descartável. O fluxo dispensa credenciais das Apps e não publica o serviço. O [ensaio de PostgreSQL](docs/testes/vps.md#prova-local) continua separado.
+Envios à `main` e pull requests destinados a ela executam **Verificar UaiTatu**. O [seletor](scripts/selecionar_ci.py) combina as provas necessárias para os arquivos alterados. Textos comuns dispensam Docker. Contratos, infraestrutura, tags `v*` e execuções manuais pela aba **Actions** acionam toda a suíte. Veja o [manual de seleção e consumo](docs/testes/actions.md) e a [aula 40](docs/curso/40-actions.md). O fluxo dispensa credenciais das Apps e não publica o serviço. O [ensaio de PostgreSQL](docs/testes/vps.md#prova-local) continua separado.
 
 Após `docker compose build`, os comandos abaixo independem de servidor em execução. Refaça o build das imagens após mudar os arquivos se estiver sem `--watch`. Os testes usam dados temporários e respostas simuladas do GitHub.
 

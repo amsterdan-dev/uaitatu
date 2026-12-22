@@ -62,7 +62,7 @@ Reconhecer automaticamente [reversões de entregas de código](DECISOES.md#rever
 
 A [associação manual de PRs de forks](DECISOES.md#automações-em-prs-de-forks) a tarefas poderá ser reavaliada para equipes que recebem contribuições externas.
 
-A previsão de avaliar a visibilidade apenas após o beta foi **substituída em 22/12/2026**. O responsável decidiu [publicar o código na etapa 4](DECISOES.md#código-público-e-laboratório-permanente). Os [testes no Actions](docs/testes/publicacao-codigo.md) complementam a verificação local. A licença continua em avaliação.
+A previsão de avaliar a visibilidade apenas após o beta foi **substituída em 22/12/2026**. O responsável decidiu [publicar o código na etapa 4](DECISOES.md#código-público-e-laboratório-permanente). Os [testes seletivos do Actions](docs/testes/actions.md) complementam a verificação local. Antes de liberar uma versão, confira a suíte completa na revisão candidata e as provas de operação. A licença continua em avaliação.
 
 Backup automático em destino externo, instalação do servidor pelo cliente, notificações por e-mail, integração com GitLab e planos pagos dependem de avaliação futura. A escolha do primeiro beta não aprova essas possibilidades.
 

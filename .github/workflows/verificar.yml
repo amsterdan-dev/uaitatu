@@ -3,52 +3,84 @@ name: Verificar UaiTatu
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
-  group: uaitatu-${{ github.workflow }}-${{ github.ref }}
+  group: uaitatu-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  projeto:
-    name: Documentação, API e front
+  verificar:
+    name: Verificar alterações
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
+      - name: Localizar o último envio aprovado na main
+        id: anterior
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/verificar.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""') && [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          else
+            echo 'Sem envio aprovado confirmado. Executando a suíte completa.'
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: Conferir documentação e scripts
+
+      - name: Selecionar testes pelo conjunto de alterações
+        id: plano
+        env:
+          BASE_APROVADA: ${{ steps.anterior.outputs.sha }}
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+          ANTES: ${{ github.event.before }}
+          FORCADO: ${{ github.event.forced }}
+        run: python3 -B scripts/selecionar_ci.py --github
+
+      - name: Conferir documentação e publicação
+        if: steps.plano.outputs.scripts == 'false'
+        working-directory: scripts
+        run: python3 -B -m unittest test_documentacao test_publicacao_codigo
+
+      - name: Conferir documentação, publicação e scripts
+        if: steps.plano.outputs.scripts != 'false'
         run: python3 -B -m unittest discover -s scripts -p 'test_*.py'
+
       - name: Testar a solução .NET
+        if: steps.plano.outputs.back != 'false'
         run: |
           docker build --target development -t uaitatu-ci-back ./back
           docker run --rm --network none -e DOTNET_PROCESSOR_COUNT=2 uaitatu-ci-back dotnet test --no-restore -m:1
+
       - name: Verificar tipos e compilar o front
+        if: steps.plano.outputs.front != 'false'
         run: |
           docker build --target development -t uaitatu-ci-front ./front
           docker run --rm --network none uaitatu-ci-front npm run check
           docker run --rm --network none -e RAYON_NUM_THREADS=2 uaitatu-ci-front npm run build
 
-  navegador:
-    name: Chromium e Git local
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - name: Testar a interface com API simulada
+        if: steps.plano.outputs.navegador != 'false'
         run: |
           docker compose --env-file /dev/null -p uaitatu-ci-ui -f compose.ui.yaml build ui
           docker compose --env-file /dev/null -p uaitatu-ci-ui -f compose.ui.yaml run --rm --no-deps ui
+
       - name: Testar com API e Git descartáveis
+        id: quadros
+        if: steps.plano.outputs.integracao != 'false'
         run: docker compose --env-file /dev/null -p uaitatu-ci-quadros -f compose.ui.yaml -f compose.quadros.yaml up --build --abort-on-container-exit --exit-code-from ui
+
       - name: Encerrar o ambiente descartável
-        if: always()
+        if: always() && steps.quadros.outcome != 'skipped'
         run: docker compose --env-file /dev/null -p uaitatu-ci-quadros -f compose.ui.yaml -f compose.quadros.yaml down
