@@ -34,6 +34,8 @@ Este guia descreve o protótipo verificado em 22/12/2026. Para entender as razõ
 
 **Verificação da troca.** A retirada do original privado depende da conferência das cópias, da [prova sem login](docs/testes/publicacao-codigo.md#conferir-o-histórico-exposto) e do [resultado do Actions no novo projeto](https://github.com/caranguejo-mg/notegit/actions/workflows/verificar.yml). O número da execução recomeça no novo ID. Confira a revisão enviada e os dois trabalhos. A troca de ID do aplicativo não altera os IDs nem as permissões do par privado.
 
+**Primeira execução pública.** A [execução inicial no novo repositório](https://github.com/caranguejo-mg/notegit/actions/runs/51085215844) confirmou a correção do NuGet, os scripts, o .NET, a tipagem e a compilação. O Chromium detectou uma falha de contraste durante a entrada do editor de tabelas. A [correção](DESIGN.md#movimento) preserva o deslocamento e mantém a superfície opaca. O teste adicional reproduziu a falha na versão anterior e passou com a correção nos dois temas. O primeiro clone sem autenticação continha apenas os sete commits previstos. Cada uma das cinco revisões retiradas retornou 404 pela página do GitHub e 422 por commit ausente na API. A revisão atual retornou 200 em ambas as consultas.
+
 ## Onde procurar no código
 
 | Assunto | Arquivos e responsabilidades |

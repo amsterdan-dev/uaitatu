@@ -18,6 +18,8 @@ Espere uma aprovação em [quadros.test.mjs](../../front/tests/browser/quadros.t
 
 A [suíte usual](../../README.md#verificar-a-entrega) inclui [validação do núcleo e do formato](../../back/tests/UaiTatu.Tests/BoardFeaturesTests.cs), [simulação HTTP no Chromium](../../front/tests/browser/kanban.test.mjs) e axe-core. Para focar nos novos casos, use `--filter FullyQualifiedName~BoardFeaturesTests` no comando de teste .NET e acrescente `node --test --test-name-pattern='recursos do quadro' kanban.test.mjs` ao comando Compose que executa `ui` sozinho. Sem o complemento de Git, a API do Chromium é simulada.
 
+O teste de contraste em [kanban.test.mjs](../../front/tests/browser/kanban.test.mjs) abre o editor a 360 px com movimento habilitado. Um observador lê os quadros da animação no Chromium enquanto ela ocorre. O teste exige deslocamento e verifica se a opacidade permanece em 1. A auditoria com axe cobre os temas claro e escuro. Esperar o fim da animação antes de medir ocultaria uma falha transitória.
+
 ## Revisão manual da experiência
 
 **Pré-requisitos e efeitos.** Use o [projeto local descartável](../../MANUTENCAO.md#teste-local-isolado), um leitor de tela e uma tela pequena ou aparelho físico. Não conecte o GitHub nem use despesas pessoais. Cada confirmação pode criar um commit. Registre o tema e o zoom iniciais. Pare se a origem não for o Git local ou se os nomes abaixo já existirem.

@@ -1712,6 +1712,40 @@ test('recursos do quadro simplificam a tarefa, os filtros e a lista', async () =
   assert.equal(await page.locator('.task-table th').count(), 2)
 })
 
+test('recursos do quadro mantêm o contraste durante a entrada do editor de tabela', async () => {
+  await page.setViewportSize({ width: 360, height: 760 })
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
+  await open()
+  await boardAction('Configurar quadro')
+  await page.getByLabel('Tabelas', { exact: true }).check()
+  await button('Salvar configurações').click()
+  await button('Adicionar tabela em A fazer').waitFor()
+  // Capture the browser's actual keyframes before the short entrance can finish.
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      const dialog = document.querySelector('.table-dialog')
+      if (!dialog) return
+      const animations = dialog.getAnimations()
+      if (!animations.length) return
+      observer.disconnect()
+      window.entryFrames = animations.flatMap(animation => animation.effect.getKeyframes())
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+  })
+  await button('Adicionar tabela em A fazer').click()
+  await page.waitForFunction(() => window.entryFrames?.length)
+  const frames = await page.evaluate(() => window.entryFrames)
+  assert.ok(frames.some(frame => frame.transform), 'O diálogo mantém o movimento de entrada')
+  assert.ok(frames.every(frame => Number(frame.opacity ?? 1) === 1), 'O diálogo deve permanecer opaco')
+  await audit('tabela em tela estreita no tema claro')
+  await page.keyboard.press('Escape')
+  await button('Usar tema escuro').click()
+  await button('Adicionar tabela em A fazer').click()
+  await page.locator('.table-dialog').waitFor()
+  assert.equal(await page.locator('html').getAttribute('data-kb-theme'), 'dark')
+  await audit('tabela em tela estreita no tema escuro')
+})
+
 test('recursos do quadro permitem tabelas, valores em reais, busca e movimentação', async () => {
   await open()
   await boardAction('Configurar quadro')

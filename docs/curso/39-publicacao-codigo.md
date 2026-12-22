@@ -22,6 +22,12 @@ Na primeira execução, o teste de navegador com dados simulados passou. A API e
 
 O erro `NU1903` apontava para YamlDotNet, usado na leitura de YAML. A [versão central](../../back/Directory.Packages.props) passou para 18.1.2. Compare o número com `resolved` no [arquivo de bloqueio da infraestrutura](../../back/src/UaiTatu.Infrastructure/packages.lock.json). Siga o [ensaio sem cache](../testes/publicacao-codigo.md#reproduzir-uma-falha-de-restauração-do-nuget) e encontre a etapa de restauração na saída. Ela deve ser executada novamente e passar com a auditoria ativa. Não instale a versão antiga para reproduzir o alerta.
 
+## Quando o erro aparece só por um instante
+
+Na [primeira execução pública](https://github.com/caranguejo-mg/notegit/actions/runs/51085215844), abra o trabalho do Chromium e procure `tabela em tela estreita`. A auditoria com axe mediu contraste de 4,06 para 1 no texto de ajuda. Repetir a mesma leitura depois da abertura podia dar um resultado diferente. O fundo escuro atrás da janela aparecia durante a animação.
+
+Em [enterSurface](../../front/src/Tatu.tsx), localize o deslocamento de 7 px. Em [kanban.test.mjs](../../front/tests/browser/kanban.test.mjs), encontre `getKeyframes()`. A prova verifica que há movimento e que todos os quadros mantêm a superfície opaca. Execute os [testes do quadro](../testes/quadros.md#provas-automáticas) e confira o resultado dos dois temas. Assim a reprodução independe de acertar um instante de uma animação de 220 ms.
+
 ## Prática sem enviar alterações
 
 Em uma cópia de estudo, troque temporariamente `persist-credentials: false` por `persist-credentials: true` em apenas um checkout. Antes de executar, preveja o resultado.

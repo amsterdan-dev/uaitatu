@@ -94,7 +94,8 @@ export function Serra(props: { board?: string }) {
 
 export function enterSurface(element: HTMLElement) {
   if (quiet()) return
-  const animation = animate(element, { opacity: [.65, 1], transform: ['translateY(7px)', 'translateY(0px)'] },
+  // Keep text and its background opaque throughout the transition.
+  const animation = animate(element, { transform: ['translateY(7px)', 'translateY(0px)'] },
     { duration: .22, ease: [.2, .8, .18, 1] })
   onCleanup(() => animation.cancel())
 }
