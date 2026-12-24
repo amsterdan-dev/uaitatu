@@ -14,13 +14,27 @@ async function request(url, expected, options = {}) {
   check(response.status === expected, new URL(url).pathname + ' HTTP ' + response.status)
   return response
 }
+// Exercise the public and private contracts independently, including while a dependency is down.
+const dbDown = process.argv.includes('--db-down')
+const apiDown = process.argv.includes('--api-down')
+for (const url of apiDown ? [front] : [api, front]) {
+  const legacy = !railway && url === api
+  const ready = dbDown || apiDown ? 503 : 200
+  const compatible = apiDown || (dbDown && railway) ? 503 : 200
+  for (const [path, expected] of [['/health/live', 200], ['/health/ready', ready], ['/health', compatible]]) {
+    const response = await request(url + path, expected)
+    const body = expected === 503 ? '' : legacy && path === '/health' ? 'Healthy' : 'ok'
+    check(await response.text() === body, 'corpo de saude ' + path)
+    check(response.headers.get('cache-control')?.includes('no-store'), 'cache de saude ' + path)
+    check(!response.headers.has('set-cookie'), 'cookie de saude ' + path)
+  }
+}
+if (apiDown || dbDown || process.argv.includes('--health-only')) process.exit(0)
+
 const home = await request(front + '/', 200)
 check((await home.text()).includes('Entrar com GitHub'), 'entrada')
 check(home.headers.get('referrer-policy') === 'no-referrer' &&
   home.headers.get('x-content-type-options') === 'nosniff', 'cabecalhos')
-const health = await request(front + '/health', 200)
-check(await health.text() === 'ok' && health.headers.get('cache-control') === 'no-store', 'saude')
-await request(api + '/health', 200)
 await request(front + '/api/session', 404)
 const start = origin => request(front + '/auth/github/start', 303, { method: 'POST', headers: { origin } })
 const response = await start(origin)

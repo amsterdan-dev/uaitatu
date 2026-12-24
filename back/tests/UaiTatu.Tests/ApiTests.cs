@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using UaiTatu.Core;
 
 namespace UaiTatu.Tests;
@@ -24,6 +26,43 @@ public sealed class ApiTests : IDisposable
     {
         app.Dispose();
         temp.Delete(true);
+    }
+
+    [Theory]
+    [InlineData("/health/live", "ok")]
+    [InlineData("/health/ready", "ok")]
+    [InlineData("/health", "Healthy")]
+    public async Task HealthDoesNotRequireLoginOrCreateWorkspace(string path, string body)
+    {
+        using var client = app.CreateClient(new() { AllowAutoRedirect = false });
+        using var response = await client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(body, await response.Content.ReadAsStringAsync());
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        Assert.False(response.Headers.Contains("Set-Cookie"));
+        Assert.False(Directory.Exists(Path.Combine(temp.FullName, "repo.git")));
+    }
+
+    [Fact]
+    public async Task DependencyFailureAffectsOnlyReadinessAndRecoveryNeedsNoRestart()
+    {
+        var calls = 0;
+        using var lab = app.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.AddHealthChecks().AddCheck("simulated", () =>
+                ++calls == 1 ? HealthCheckResult.Unhealthy("private detail") : HealthCheckResult.Healthy(),
+                tags: ["ready"])));
+        using var client = lab.CreateClient();
+        Assert.Equal("ok", await client.GetStringAsync("/health/live"));
+        Assert.Equal("Healthy", await client.GetStringAsync("/health"));
+        Assert.Equal(0, calls);
+        using var failed = await client.GetAsync("/health/ready");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, failed.StatusCode);
+        Assert.True(failed.Headers.CacheControl?.NoStore);
+        Assert.Empty(await failed.Content.ReadAsStringAsync());
+        Assert.Equal("ok", await client.GetStringAsync("/health/live"));
+        Assert.Equal(1, calls);
+        Assert.Equal("ok", await client.GetStringAsync("/health/ready"));
+        Assert.Equal(2, calls);
     }
 
     [Fact]

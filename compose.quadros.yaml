@@ -18,4 +18,4 @@ services:
     depends_on:
       git-local:
         condition: service_healthy
-    command: ["node", "--test", "quadros.test.mjs"]
+    command: ["node", "--test", "--test-concurrency=1", "quadros.test.mjs", "health.test.mjs"]

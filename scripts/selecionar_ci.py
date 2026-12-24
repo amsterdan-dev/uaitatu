@@ -20,6 +20,7 @@ ETAPAS = {
 
 CONTRATOS = {
     "FORMATO.md", "front/public/formato.md", "front/src/model.ts",
+    "front/src/routes/health.ts", "front/src/routes/health_.live.ts", "front/src/routes/health_.ready.ts",
     "front/src/routes/api.github.events.ts", "front/src/routes/auth.github.$action.ts",
     "back/src/UaiTatu.Infrastructure/Markdown.cs",
     "back/src/UaiTatu.Infrastructure/WorkspaceFiles.cs",
@@ -28,7 +29,7 @@ INFRA = {"Dockerfile", ".dockerignore", "global.json", "Directory.Build.props",
          "Directory.Packages.props", "UaiTatu.slnx", "railway.json", "railway.mjs"}
 SELETOR = {"scripts/selecionar_ci.py", "scripts/test_selecionar_ci.py",
            "scripts/test_publicacao_codigo.py", "scripts/test_railway.py",
-           "scripts/ensaio_publicacao.py", "front/src/routes/health.ts"}
+           "scripts/ensaio_publicacao.py"}
 
 
 def por_arquivo(nome):

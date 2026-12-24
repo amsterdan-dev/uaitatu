@@ -32,10 +32,13 @@ O [projeto da API](../../back/src/UaiTatu.Api/UaiTatu.Api.csproj) referencia o n
 
 ## Como uma ação atravessa a aplicação
 
-O servidor do front usa `UAITATU_API_URL`. A API fica na rede interna do [Compose](../../compose.yaml). O [controle de inicialização](https://docs.docker.com/compose/how-tos/startup-order/) aguarda a resposta do processo em `GET /health`. Esse endpoint mede disponibilidade do processo. Para conferir acesso aos dados, abra um quadro de teste.
+O servidor do front usa `UAITATU_API_URL`. A API fica na rede interna do [Compose](../../compose.yaml). O [controle de inicialização](https://docs.docker.com/compose/how-tos/startup-order/) aguarda a resposta do processo em `GET /health`. No perfil local, esse caminho mede a disponibilidade do processo. No Railway, consulte a [matriz de saúde por serviço](../testes/railway.md#saúde-dos-serviços). Para conferir acesso aos dados, abra um quadro de teste.
 
 | Método e rota interna | Contrato |
 | --- | --- |
+| `GET /health/live` | Responde `200` com `ok` pelo processo atual, sem consultar dependências. |
+| `GET /health/ready` | Testa o estado operacional quando há PostgreSQL. O front consulta esta rota da API. Responde `200` com `ok` ou `503` sem detalhes. |
+| `GET /health` | Preserva o comportamento anterior por perfil. No Railway acompanha a prontidão. |
 | `GET /api/session` | Retorna `individual` e `login`. O login é nulo sem sessão individual válida. |
 | `POST /auth/github/start` | No modo individual, valida a origem e inicia o fluxo web no GitHub. |
 | `GET /auth/github/callback` | A [rota do front](../../front/src/routes/auth.github.$action.ts) encaminha o retorno à [API](../../back/src/UaiTatu.Api/GitHubLogin.cs). Sucesso volta à raiz com cookie de sessão. Falha volta a `/?login=erro`. |

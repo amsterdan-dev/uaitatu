@@ -19,7 +19,7 @@ class Railway(unittest.TestCase):
                 self.assertEqual(cfg["$schema"], "https://railway.com/railway.schema.json")
                 self.assertEqual(cfg["build"], {"builder": "DOCKERFILE"})
                 self.assertEqual(cfg["deploy"], {
-                    "numReplicas": 1, "sleepApplication": False, "healthcheckPath": "/health",
+                    "numReplicas": 1, "sleepApplication": False, "healthcheckPath": "/health/live",
                     "healthcheckTimeout": 120, "restartPolicyType": "ON_FAILURE",
                     "restartPolicyMaxRetries": 5, "overlapSeconds": 0, "drainingSeconds": 30,
                 })

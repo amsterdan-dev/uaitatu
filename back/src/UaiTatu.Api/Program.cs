@@ -120,7 +120,7 @@ storage.AddRateLimiter(o =>
         context.Connection.RemoteIpAddress?.ToString() ?? "local",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
 });
-storage.AddHealthChecks();
+storage.AddServiceHealth(hosted);
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 256 * 1024);
 var app = builder.Build();
 if (hosted)
@@ -153,14 +153,7 @@ app.UseRateLimiter();
 login?.Map(app);
 app.UseAuthentication();
 app.UseAuthorization();
-if (railway)
-    app.MapGet("/health", async (PostgresState db, CancellationToken ct) =>
-    {
-        await db.CheckAsync(ct);
-        return Results.Text("ok");
-    });
-else
-    app.MapHealthChecks("/health");
+app.MapServiceHealth(railway);
 if (config[railway ? "UAITATU_WEBHOOK_SECRET" : "UAITATU_WEBHOOK_SECRET_FILE"] is { Length: > 0 } hookSource)
 {
     var hookSecret = (railway ? hookSource : await File.ReadAllTextAsync(hookSource)).TrimEnd('\r','\n');

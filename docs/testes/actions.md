@@ -28,7 +28,7 @@ O [seletor](../../scripts/selecionar_ci.py) soma as necessidades de todos os arq
 | Contrato, API, núcleo, infraestrutura compartilhada, seletor ou caminho desconhecido | Suíte completa. |
 | Execução manual, tag `v*`, primeiro envio, envio forçado ou histórico incerto | Suíte completa. |
 
-A API e o núcleo contêm tipos compartilhados com o navegador. Por precaução, entram integralmente no grupo de contrato, junto com `FORMATO.md` e sua cópia, serialização Markdown, arquivos de workspace, `model.ts`, servidor do front e rotas de autenticação e eventos. O grupo compartilhado inclui Dockerfiles, `docker-bake.hcl`, Compose, `ops/`, configuração central do .NET e o workflow. Também inclui `railway.json`, `railway.mjs`, a rota `health.ts`, `scripts/test_railway.py` e `scripts/ensaio_publicacao.py`. A [simulação do Railway com PostgreSQL](railway.md#prova-local-sem-conta) é uma prova separada que se executa localmente. Confira a lista exata no seletor sempre que criar uma nova fronteira entre o back e o front.
+A API e o núcleo contêm tipos compartilhados com o navegador. Por precaução, entram integralmente no grupo de contrato, junto com `FORMATO.md` e sua cópia, serialização Markdown, arquivos de workspace, `model.ts`, servidor do front e rotas de autenticação e eventos. O grupo compartilhado inclui Dockerfiles, `docker-bake.hcl`, Compose, `ops/`, configuração central do .NET e o workflow. Também inclui `railway.json`, `railway.mjs`, as três rotas de saúde, `scripts/test_railway.py` e `scripts/ensaio_publicacao.py`. A [simulação do Railway com PostgreSQL](railway.md#prova-local-sem-conta) é uma prova separada que se executa localmente. Confira a lista exata no seletor sempre que criar uma nova fronteira entre o back e o front.
 
 ## Verificar no GitHub
 

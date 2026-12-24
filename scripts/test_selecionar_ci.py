@@ -42,6 +42,7 @@ class Selecao(TestCase):
                      "front/Dockerfile", "back/Dockerfile", "front/tests/browser/Dockerfile", "back/.dockerignore",
                      "front/railway.mjs", "front/railway.json", "back/railway.json", "ops/railway-role.sql",
                      "scripts/test_railway.py", "scripts/ensaio_publicacao.py", "front/src/routes/health.ts",
+                     "front/src/routes/health_.live.ts", "front/src/routes/health_.ready.ts", "front/src/server/health.ts",
                      "compose.ui.yaml", "docker-bake.hcl", "ops/Caddyfile", ".github/workflows/verificar.yml", "scripts/selecionar_ci.py",
                      "scripts/test_selecionar_ci.py", "outra/pasta.md", "desconhecido", "docs/exemplo.sh"]:
             with self.subTest(nome=nome):

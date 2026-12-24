@@ -32,6 +32,8 @@ Resultados da [revisão 842b9e4](https://github.com/caranguejo-mg/uaitatu/commit
 
 A soma é de **486 testes aprovados** no Actions, ante 481 na primeira versão seletiva. Os cinco adicionais verificam a preparação das imagens e a comparação dos cenários. O [ensaio local separado](../testes/vps.md#prova-local) inclui PostgreSQL, HTTPS, OAuth simulado, eventos e restauração cifrada. O [ensaio local do Railway](../testes/railway.md#prova-local-sem-conta) também roda à parte. Os testes de contrato do Railway entram na suíte Python. Contar cenários ajuda a detectar omissões. A conferência dos nomes e a revisão das asserções complementam a contagem. Não foi medido percentual de linhas cobertas.
 
+**Atualização de 24/12/2026.** A etapa de integração agora inclui o [teste HTTP do front compilado](../../front/tests/browser/health.test.mjs) junto ao cenário com Git local, em uma única execução de [Compose](../../compose.quadros.yaml). A [simulação das falhas de banco](../testes/railway.md#prova-local-sem-conta) roda separadamente. A tabela acima conserva os totais históricos.
+
 O token do workflow tem `contents: read` e `actions: read`. A consulta de histórico precede o checkout, que não persiste credenciais. As ações de checkout, Buildx e Bake têm revisões fixas. A construção baixa dependências. Os testes em contêiner usam exemplos fictícios e rede isolada. As chaves das Apps, o laboratório privado e os dados dos workspaces ficam fora da integração contínua. As imagens são carregadas no executor, sem envio a registro e sem publicação do relatório de build como artefato. Veja os [testes de publicação](../../scripts/test_publicacao_codigo.py).
 
 ## De onde veio a economia

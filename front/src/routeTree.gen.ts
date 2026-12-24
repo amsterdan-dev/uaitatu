@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HealthRouteImport } from './routes/health'
+import { Route as HealthLiveRouteImport } from './routes/health_.live'
+import { Route as HealthReadyRouteImport } from './routes/health_.ready'
 import { Route as ApiGithubEventsRouteImport } from './routes/api.github.events'
 import { Route as AuthGithubActionRouteImport } from './routes/auth.github.$action'
 
@@ -22,6 +24,16 @@ const IndexRoute = IndexRouteImport.update({
 const HealthRoute = HealthRouteImport.update({
   id: '/health',
   path: '/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthLiveRoute = HealthLiveRouteImport.update({
+  id: '/health_/live',
+  path: '/health/live',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthReadyRoute = HealthReadyRouteImport.update({
+  id: '/health_/ready',
+  path: '/health/ready',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiGithubEventsRoute = ApiGithubEventsRouteImport.update({
@@ -38,12 +50,16 @@ const AuthGithubActionRoute = AuthGithubActionRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/health': typeof HealthRoute
+  '/health/live': typeof HealthLiveRoute
+  '/health/ready': typeof HealthReadyRoute
   '/api/github/events': typeof ApiGithubEventsRoute
   '/auth/github/$action': typeof AuthGithubActionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/health': typeof HealthRoute
+  '/health/live': typeof HealthLiveRoute
+  '/health/ready': typeof HealthReadyRoute
   '/api/github/events': typeof ApiGithubEventsRoute
   '/auth/github/$action': typeof AuthGithubActionRoute
 }
@@ -51,21 +67,43 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/health': typeof HealthRoute
+  '/health_/live': typeof HealthLiveRoute
+  '/health_/ready': typeof HealthReadyRoute
   '/api/github/events': typeof ApiGithubEventsRoute
   '/auth/github/$action': typeof AuthGithubActionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/health' | '/api/github/events' | '/auth/github/$action'
+  fullPaths:
+    | '/'
+    | '/health'
+    | '/health/live'
+    | '/health/ready'
+    | '/api/github/events'
+    | '/auth/github/$action'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/health' | '/api/github/events' | '/auth/github/$action'
+  to:
+    | '/'
+    | '/health'
+    | '/health/live'
+    | '/health/ready'
+    | '/api/github/events'
+    | '/auth/github/$action'
   id:
-    '__root__' | '/' | '/health' | '/api/github/events' | '/auth/github/$action'
+    | '__root__'
+    | '/'
+    | '/health'
+    | '/health_/live'
+    | '/health_/ready'
+    | '/api/github/events'
+    | '/auth/github/$action'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HealthRoute: typeof HealthRoute
+  HealthLiveRoute: typeof HealthLiveRoute
+  HealthReadyRoute: typeof HealthReadyRoute
   ApiGithubEventsRoute: typeof ApiGithubEventsRoute
   AuthGithubActionRoute: typeof AuthGithubActionRoute
 }
@@ -84,6 +122,20 @@ declare module '@tanstack/solid-router' {
       path: '/health'
       fullPath: '/health'
       preLoaderRoute: typeof HealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/health_/live': {
+      id: '/health_/live'
+      path: '/health/live'
+      fullPath: '/health/live'
+      preLoaderRoute: typeof HealthLiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/health_/ready': {
+      id: '/health_/ready'
+      path: '/health/ready'
+      fullPath: '/health/ready'
+      preLoaderRoute: typeof HealthReadyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/github/events': {
@@ -106,6 +158,8 @@ declare module '@tanstack/solid-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HealthRoute: HealthRoute,
+  HealthLiveRoute: HealthLiveRoute,
+  HealthReadyRoute: HealthReadyRoute,
   ApiGithubEventsRoute: ApiGithubEventsRoute,
   AuthGithubActionRoute: AuthGithubActionRoute,
 }

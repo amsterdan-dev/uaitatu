@@ -38,11 +38,11 @@ def simulate_railway(services, folder):
         "UAITATU_DB_HOST": "postgres.railway.internal", "UAITATU_DB_PORT": "5432",
         "UAITATU_DB_NAME": "uaitatu", "UAITATU_DB_PASSWORD": (folder / "DB_PASSWORD").read_text(),
     }
-    api["healthcheck"]["test"] = ["CMD", "curl", "-fsS", "http://127.0.0.1:8391/health"]
+    api["healthcheck"]["test"] = ["CMD", "curl", "-fsS", "http://127.0.0.1:8391/health/live"]
     front["environment"] = {"PORT": "3491", "UAITATU_API_URL": "http://api.railway.internal:8391"}
     api["shm_size"] = 64 * 1024 * 1024
     front["healthcheck"]["test"] = [
-        "CMD", "node", "-e", "fetch('http://127.0.0.1:3491/health').then(r=>process.exit(r.ok?0:1))"]
+        "CMD", "node", "-e", "fetch('http://127.0.0.1:3491/health/live').then(r=>process.exit(r.ok?0:1))"]
     services["tests"]["environment"]["UAITATU_TEST_RAILWAY"] = "1"
 
 
@@ -110,6 +110,11 @@ def trial(folder, railway=False):
         return compose("exec", "-T", "db", "psql", "-U", "postgres", "-d", db,
                        "-v", "ON_ERROR_STOP=1", "-Atc", query, step="PostgreSQL").strip()
 
+    def health(mode):
+        compose("exec", "-T", "front", "node", "--input-type=module", "-", mode,
+                *(["--railway"] if railway else []),
+                data=(ROOT / "scripts/prova_publicacao.mjs").read_bytes(), step="HTTP " + mode)
+
     def probe():
         compose("up", "--wait", "--wait-timeout", "100", "front" if railway else "https", step="iniciar serviços")
         script = (ROOT / "scripts/prova_publicacao.mjs").read_bytes()
@@ -170,14 +175,21 @@ def trial(folder, railway=False):
             require(sql("SELECT bool_and(ssl) FROM pg_stat_ssl JOIN pg_stat_activity USING(pid) "
                         "WHERE usename='uaitatu_app'") == b"t", "Conexão sem TLS.")
             sql("GRANT DELETE ON public.uaitatu_state_v1 TO uaitatu_app")
-            compose("exec", "-T", "front", "node", "-e",
-                    "fetch('http://127.0.0.1:3491/health').then(async r=>process.exit("
-                    "r.status===503 && !(await r.text()) ? 0 : 1))", step="permissão indevida")
+            health("--db-down")
             sql("REVOKE DELETE ON public.uaitatu_state_v1 FROM uaitatu_app")
             probe()
             print("Railway simulado, TLS no banco, permissões, portas, OAuth e webhook conferidos", flush=True)
         else:
             print("HTTPS, OAuth, API e webhook da VPS conferidos", flush=True)
+        # No restart policy in this disposable project. Recovery must happen in the original processes.
+        health("--health-only")
+        compose("stop", "db")
+        health("--db-down")
+        compose("up", "--wait", "--wait-timeout", "100", "db", step="recuperar o banco")
+        health("--health-only")
+        compose("stop", "back")
+        health("--api-down")
+        print("Saúde por processo, queda e recuperação do banco e indisponibilidade da API conferidas", flush=True)
         compose("stop", "front", "back", *([] if railway else ["https"]))
         digest = "SELECT name,encode(sha256(body),'hex'),status,checked_at,retry_at,consecutive_limits FROM public.uaitatu_state_v1 ORDER BY name"
         before = sql(digest)

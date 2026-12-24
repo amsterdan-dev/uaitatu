@@ -1110,6 +1110,10 @@ Não há implantação externa a migrar. Na retomada, reavaliar a VPS da Hosting
 
 A [prova local e o roteiro de retorno](docs/testes/railway.md) preservam a alternativa em Docker. Uma cópia cifrada do estado operacional deve poder ser recuperada fora do provedor. Custos, domínio, transferência de credenciais, eventos reais e abertura de vagas continuam sujeitos à validação e autorização. O [Actions](docs/operacao/github-actions.md) continua dedicado à verificação.
 
+**Saúde dos serviços em 24/12/2026.** A pedido do responsável, separar processo, prontidão e compatibilidade. Por delegação, usar `/health/live` como caminho contínuo do Railway nos dois serviços e conferir `/health/ready` separadamente antes da abertura e durante a operação. A [verificação contínua](https://docs.railway.com/deployments/healthchecks) pode reiniciar réplicas com falhas repetidas. Uma indisponibilidade do PostgreSQL depois da partida deve alertar a operação sem provocar reinicializações em cadeia. O compromisso é verificar explicitamente a prontidão, inclusive no front. A API ainda exige o banco na inicialização.
+
+**Substituída em 24/12/2026.** A orientação inicial de apontar **Railway Config File** para cada `railway.json` e usar `/health` foi substituída pela [configuração manual do painel](docs/testes/railway.md#saúde-dos-serviços). O [formato antigo](https://docs.railway.com/config-as-code) tornou-se indisponível para serviços novos. Os arquivos permanecem como referência. Essa mudança não exige migração do banco nem de quadros.
+
 #### Alternativas de orçamento consideradas
 
 | Opção | Consequência |

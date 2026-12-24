@@ -132,6 +132,8 @@ O [ensaio com uma GitHub App privada](MANUTENCAO.md#ensaio-de-movimentação-no-
 
 **Plano da etapa 4 de 19/12/2026, substituído.** A [Hostinger KVM 2](DECISOES.md#escolha-da-hostinger-kvm-2) era o destino do próximo [ensaio privado](docs/testes/vps.md#primeira-instalação-na-vps). A instalação com PostgreSQL e a restauração do estado em banco novo têm [prova local](MANUTENCAO.md#hospedagem-na-vps) e [aula 37](docs/curso/37-vps.md). Faltam validar na VPS o custo, a privacidade dos registros, o HTTPS, o login, os eventos com navegador fechado, as cotas, a capacidade e a recuperação em outra máquina. Nenhuma vaga nova.
 
+**Etapa 4 em 24/12/2026.** A [saúde da API e do front](docs/testes/railway.md#saúde-dos-serviços) agora distingue a resposta do processo da disponibilidade das dependências. Verificar a prontidão separadamente no destino antes de abrir o beta. A [aula 44](docs/curso/44-saude.md) mostra como ensaiar a falha localmente.
+
 **Etapa 4 em 22/12/2026.** O responsável escolheu o [Railway](DECISOES.md#escolha-do-railway) para dispensar a administração da VPS. As [imagens de produção e a recuperação](MANUTENCAO.md#prontidão-para-o-railway) passaram na simulação local. Falta a [conferência no destino](docs/testes/railway.md#conferência-no-destino), incluindo custo, capacidade e recuperação fora da origem. A implantação e a liberação de novas vagas continuam pendentes.
 
 Planejamento de 17/12/2026 por delegação. A sequência prioriza proteger os dados antes de permitir que eventos externos os alterem. Os critérios a seguir orientam a implementação e a validação de cada etapa.
